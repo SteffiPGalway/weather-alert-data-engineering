@@ -1,10 +1,6 @@
 import requests
 from datetime import datetime
 
-API_KEY = "REMOVED_API_KEY"
-CITY = "Zurich"
-URL = f"https://api.openweathermap.org/data/2.5/weather?q={CITY}&appid={API_KEY}&units=metric"
-
 def fetch_weather(city_config):
     lat = city_config["lat"]
     lon = city_config["lon"]
