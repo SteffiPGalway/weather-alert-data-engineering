@@ -46,7 +46,6 @@ I want to remain the active developer, original author, main contributor, and ma
 
 ### 5. Learning and Professional Development
 
-- Help me understand the code well enough to explain it in a technical job interview.
 - Explain unfamiliar concepts when they become relevant.
 - Challenge my technical decisions constructively.
 - Help me recognise architectural trade-offs and technical debt.
