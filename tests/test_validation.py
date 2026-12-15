@@ -1,0 +1,106 @@
+from datetime import datetime, timezone
+
+from stormtracker.events import WeatherEvent
+from stormtracker.validation import invalid_reasons
+
+TEN_UTC = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+NO_TIME_ZONE = datetime(2026, 12, 15, 10, 0)
+
+
+def test_one_missing_value_is_valid():
+      event = WeatherEvent(
+          station_id="ST-0001",
+          event_time=TEN_UTC,
+          wind_speed_kmh=85.0,
+          wind_gusts_kmh=110.0,
+          precipitation_mm=None,
+      )
+      assert invalid_reasons(event) == []
+
+
+def test_no_measurements_is_rejected():
+      event = WeatherEvent(
+          station_id="ST-0001",
+          event_time=TEN_UTC,
+          wind_speed_kmh=None,
+          wind_gusts_kmh=None,
+          precipitation_mm=None,
+      )
+      assert invalid_reasons(event) == ["event has no measurements"]
+
+
+def test_wind_speed_negative():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=TEN_UTC,
+        wind_speed_kmh=-85.0,
+        wind_gusts_kmh=110.0,
+        precipitation_mm=10,
+      )
+    assert invalid_reasons(event) == ["wind speed cannot be negative"]
+
+
+def test_wind_gusts_negative():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=TEN_UTC,
+        wind_speed_kmh=None,
+        wind_gusts_kmh=-40.0,
+        precipitation_mm=10,
+      )
+    assert invalid_reasons(event) == ["wind gusts cannot be negative"]
+
+
+def test_rain_negative():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=TEN_UTC,
+        wind_speed_kmh=85.0,
+        wind_gusts_kmh=110.0,
+        precipitation_mm=-10,
+      )
+    assert invalid_reasons(event) == ["precipitation cannot be negative"]
+
+
+def test_gusts_lower_speed():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=TEN_UTC,
+        wind_speed_kmh=85.0,
+        wind_gusts_kmh=40.0,
+        precipitation_mm=10,
+      )
+    assert invalid_reasons(event) == ["wind gusts are lower than wind speed"]
+
+
+def test_missing_time_zone():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=NO_TIME_ZONE,
+        wind_speed_kmh=85,
+        wind_gusts_kmh=100.0,
+        precipitation_mm=10,
+      )
+    assert invalid_reasons(event) == ["event_time has no time zone"]
+
+
+def test_zero_is_valid():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=TEN_UTC,
+        wind_speed_kmh=0.0,
+        wind_gusts_kmh=0.0,
+        precipitation_mm=0.0,
+      )
+    assert invalid_reasons(event) == []
+
+
+def test_missing_time():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=None,
+        wind_speed_kmh=85.0,
+        wind_gusts_kmh=110.0,
+        precipitation_mm=0.0,
+      )
+    assert invalid_reasons(event) == ["event_time is missing"]

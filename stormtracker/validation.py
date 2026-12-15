@@ -1,0 +1,27 @@
+from stormtracker.events import WeatherEvent
+
+
+def invalid_reasons(event: WeatherEvent) -> list[str]:
+    reasons = []
+
+    if event.event_time is None:
+        reasons.append("event_time is missing")
+    elif event.event_time.tzinfo is None:
+        reasons.append("event_time has no time zone")
+
+    if event.wind_gusts_kmh is None and event.wind_speed_kmh is None and event.precipitation_mm is None:
+        reasons.append("event has no measurements")
+
+    if event.wind_speed_kmh is not None and event.wind_speed_kmh < 0:
+        reasons.append("wind speed cannot be negative")
+
+    if event.wind_gusts_kmh is not None and event.wind_gusts_kmh < 0:
+        reasons.append("wind gusts cannot be negative")
+
+    if event.precipitation_mm is not None and event.precipitation_mm < 0:
+        reasons.append("precipitation cannot be negative")
+
+    if event.wind_speed_kmh is not None and event.wind_gusts_kmh is not None and event.wind_gusts_kmh < event.wind_speed_kmh:
+        reasons.append("wind gusts are lower than wind speed")
+
+    return reasons
