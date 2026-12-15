@@ -4,20 +4,25 @@ Last updated: 2026-12-15
 
 ## Where we are
 
-Working on **M1** (see `ROADMAP.md`). Task 1, the event model, is written.
+Working on **M1, task 2: the processing contracts** (see `ROADMAP.md`). The rules for invalid events are written and tested.
 
-**Next step:** task 2, the processing contracts. Discuss the rules for late, duplicate, invalid, and unknown-station events before writing any code.
+**Next step:** decide what happens to events from unknown stations, then duplicates, then late events. Discuss each rule before writing any code.
 
 ## Done
 
 - Working baseline merged into `main` (`Restore a working baseline`). One scheduler cycle with live Open-Meteo data stored six observations and one FROST alert.
 - Roadmap saved in `docs/ROADMAP.md`.
 - Event model: `Station` and `WeatherEvent` in `stormtracker/events.py`.
+- Validation: `invalid_reasons()` in `stormtracker/validation.py`, with nine tests in `tests/test_validation.py`.
 
 ## M1 tasks
 
 1. **Event model** (done): what a station sends
-2. **Processing contracts** (next): rules for late, duplicate, invalid, and unknown-station events
+2. **Processing contracts** (in progress):
+   - Invalid events (done)
+   - Unknown stations (next)
+   - Duplicates: the key is decided, the handling is not
+   - Late events
 3. **Outputs:** what a storm cell and an alert look like, including alert lifecycle states
 4. **Reference scenarios:** fixed inputs with expected outputs
 
@@ -46,6 +51,24 @@ Event fields:
 | `wind_speed_kmh` | `float \| None` |
 | `wind_gusts_kmh` | `float \| None` |
 | `precipitation_mm` | `float \| None` |
+
+## Rules for invalid events
+
+An event is rejected as a whole if any of these is true, even if its other values look correct. All reasons are reported, not only the first one.
+
+| Problem | Reason |
+|---|---|
+| No event time | `event_time is missing` |
+| Event time without a time zone | `event_time has no time zone` |
+| All three measurements are `None` | `event has no measurements` |
+| Negative wind speed | `wind speed cannot be negative` |
+| Negative wind gusts | `wind gusts cannot be negative` |
+| Negative precipitation | `precipitation cannot be negative` |
+| Gusts lower than wind speed | `wind gusts are lower than wind speed` |
+
+One or two missing measurements are fine, and `0` is a valid value. We do not guess missing information such as the time zone.
+
+Still open: a measurement of `nan` ("not a number") is accepted, because every comparison with it is false.
 
 ## Proposed, not confirmed yet
 
