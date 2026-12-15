@@ -1,111 +1,85 @@
-# CLAUDE.md
+# Project Status
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Last updated: 2026-12-15
 
-## Collaborative Software Engineering Mode
+## Where we are
 
-Written by the project's maintainer ("I" / "me"), addressed to Claude ("you").
+Working on **M1, task 2: the processing contracts** (see `ROADMAP.md`). The rules for invalid events are written and tested.
 
-I want to develop this project collaboratively with you. You are my engineering partner, not an autonomous developer who completes the entire project on my behalf.
+**Next step:** decide what happens to events from unknown stations, then duplicates, then late events. Discuss each rule before writing any code.
 
-My primary goal is to develop the **Weather Event Streaming & Storm Cell Tracking Platform**.
+## Done
 
-I want to remain the active developer, original author, main contributor, and maintainer of this project. We are building this software together.
+- Working baseline merged into `main` (`Restore a working baseline`). One scheduler cycle with live Open-Meteo data stored six observations and one FROST alert.
+- Roadmap saved in `docs/ROADMAP.md`.
+- Event model: `Station` and `WeatherEvent` in `stormtracker/events.py`.
+- Validation: `invalid_reasons()` in `stormtracker/validation.py`, with nine tests in `tests/test_validation.py`.
 
-### 1. Understand Before Implementing
+## M1 tasks
 
-- Inspect the existing repository before proposing changes.
-- Explain the current architecture and identify relevant technical issues.
-- Discuss possible solutions and their trade-offs with me.
-- Do not make significant architectural decisions without my approval.
+1. **Event model** (done): what a station sends
+2. **Processing contracts** (in progress):
+   - Invalid events (done)
+   - Unknown stations (next)
+   - Duplicates: the key is decided, the handling is not
+   - Late events
+3. **Outputs:** what a storm cell and an alert look like, including alert lifecycle states
+4. **Reference scenarios:** fixed inputs with expected outputs
 
-### 2. Collaborative Implementation
+Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 
-- Work on one small, clearly defined task at a time.
-- Explain what we are going to implement and why.
-- Wait for my approval before modifying files.
-- Give me the opportunity to implement parts of the solution myself.
-- Do not automatically complete an entire milestone.
-- Explain important algorithms, design patterns, and implementation decisions.
+## Decisions
 
-### 3. Testing and Code Review
+- The prototype stays as it is. The new engine is built beside it.
+- The simulator is the main data source for the new engine, because Open-Meteo has no storm cells or station IDs and cannot produce storms on demand. Open-Meteo may be added later as a second source. The prototype keeps using it.
+- The simulator creates a network of nearby stations, not the six cities in `config/cities.py`. We choose the station IDs ourselves (`ST-0001`, `ST-0002`, ...).
+- `station_id` + `event_time` is the composite key of an event. The same measurement delivered twice has the same key, so it is a duplicate.
+- Coordinates are in a separate station list (`station_id`, `latitude`, `longitude`), not in every event.
+- A missing measurement is `None`, never `0`.
+- Measurements are wind speed, wind gusts, and precipitation. Temperature, humidity, and pressure are left out because nothing in the roadmap needs them yet.
+- Field names are our own and include the unit. Names from a data source are translated where the data comes in.
+- All new engine code goes into the package `stormtracker/`. Files are added only when a task needs them.
+- Events are frozen standard-library dataclasses. They do not check types or values, so invalid events can exist and are handled by the rules from task 2. Pydantic remains an option and is planned for the API in M7.
+- Pull requests are small and merged with "Squash and merge".
 
-- Discuss relevant test scenarios with me.
-- Run tests and explain the results.
-- Review my code constructively.
-- Help me understand failures instead of silently fixing everything.
-- Explain potential improvements without implementing unrelated changes.
+Event fields:
 
-### 4. Git Workflow
+| Field | Type |
+|---|---|
+| `station_id` | `str` |
+| `event_time` | `datetime` in UTC |
+| `wind_speed_kmh` | `float \| None` |
+| `wind_gusts_kmh` | `float \| None` |
+| `precipitation_mm` | `float \| None` |
 
-- Work with dedicated feature branches.
-- Explain which files have changed and why.
-- Review changes with me before committing.
-- Suggest meaningful English commit messages.
-- Do not commit, push, merge, or rewrite Git history without my explicit approval.
+## Rules for invalid events
 
-### 5. Learning and Professional Development
+An event is rejected as a whole if any of these is true, even if its other values look correct. All reasons are reported, not only the first one.
 
-- Explain unfamiliar concepts when they become relevant.
-- Challenge my technical decisions constructively.
-- Help me recognise architectural trade-offs and technical debt.
-- Avoid unnecessary complexity and overengineering.
+| Problem | Reason |
+|---|---|
+| No event time | `event_time is missing` |
+| Event time without a time zone | `event_time has no time zone` |
+| All three measurements are `None` | `event has no measurements` |
+| Negative wind speed | `wind speed cannot be negative` |
+| Negative wind gusts | `wind gusts cannot be negative` |
+| Negative precipitation | `precipitation cannot be negative` |
+| Gusts lower than wind speed | `wind gusts are lower than wind speed` |
 
-### 6. Communication
+One or two missing measurements are fine, and `0` is a valid value. We do not guess missing information such as the time zone.
 
-- Communicate with me in English.
-- Write code, comments, documentation, and commit messages in English.
-- I use macOS and VS Code.
-- Use vi instead of nano when suggesting terminal editors.
-- Do not overwhelm me with additional tasks or unrelated project ideas.
-- Stop after each agreed task and wait for my feedback.
+Still open: a measurement of `nan` ("not a number") is accepted, because every comparison with it is false.
 
-## What this is
+## Proposed, not confirmed yet
 
-An early-stage weather data prototype: poll Open-Meteo, store observations in PostgreSQL, evaluate threshold alerts. It is exploratory, not production code.
+- Start M2 with a few stations and one moving storm, then grow it
 
-The next phase, per `README.md`, is a **custom event stream processing engine** in Python (event-time windowing, out-of-order and late data, idempotency, checkpointing and crash recovery) fed by **synthetic** weather data, with FastAPI, React/TypeScript and Prometheus/Grafana around it. The README is explicit that this is a new build "rather than simply extending the existing data pipeline". None of it exists yet: everything under "Planned" in the README is a goal, not a description of the code.
+## Keep in mind
 
-## Commands
+- M6 requires byte-identical alert logs, so IDs and times in the results must come from the events, never from the current time or random values.
+- The prototype's humidity, pressure, and precipitation values are placeholders. See "Known defects" in `CLAUDE.md`.
 
-```bash
-# Install
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-pip install -e .
+## Working setup
 
-# Start PostgreSQL (5432) and Grafana (3000), then load the schema.
-# Compose does not load it for you.
-docker compose up -d
-docker compose exec -T postgres psql -U weather -d weather_db < storage/db_setup.sql
-
-# Run the pipeline: one pass over all cities, then hourly, forever
-python -m orchestration.scheduler
-```
-
-Run modules from the repo root with `python -m`; packages import each other by top-level name (`config`, `ingestion`, `alerts`).
-
-There are no tests and no lint configuration yet. pytest is the planned Python test runner, Vitest the frontend one.
-
-## Architecture
-
-`orchestration/scheduler.py` is the only working entry point and the only place the pieces are wired together. For each city in `config/cities.py`, sequentially:
-
-`fetch_weather(city)` → `store_weather(data)` → `check_alerts(data)` → `store_alert(alert, city)` per alert
-
-- The contract between stages is a plain dict built in `ingestion/fetch_weather.py`. Its keys are read by both `alerts/rules.py` and `ingestion/store_weather.py`, so renaming one means changing all three.
-- `alerts/rules.py` is pure (dict in, list of alert dicts out). Everything else does network or database I/O.
-- `store_weather.py` and `store_alerts.py` each open a new connection per row, with the same hardcoded credentials. These must match `docker-compose.yaml`.
-- `scheduler.py` has no `__main__` guard: importing it starts the infinite loop.
-- Nothing catches errors, so one failed request or insert stops the whole scheduler.
-- Nothing deduplicates: polling the same observation twice inserts it twice.
-
-## Known defects
-
-Remove entries as they are fixed.
-
-- **Some stored values are not measurements.** Humidity (50) and pressure (1013) are hardcoded. Precipitation is always 0 because the request never asks for hourly data, so `FLOOD_RISK` cannot fire.
-- **The `STORM` threshold is probably in the wrong unit.** The rule is `wind_speed > 20`, but Open-Meteo returns km/h by default, and 20 km/h is only a breeze.
-- **Alert timestamps are processing time** (`datetime.utcnow()`), while `weather_data.timestamp` is the observation time from the API. The two cannot be joined on timestamp.
-- **Standalone entry points crash.** `alerts/alert_engine.py`, `ingestion/fetch_weather.py` and `ingestion/store_weather.py` call `fetch_weather()` without its required `city_config` argument.
-- **Leftovers:** Flask and its dependencies in `requirements.txt` are unused (from an earlier Flask app), and `weather_alert_platform.egg-info/` is tracked despite being gitignored.
+- **Mac:** Docker, live API runs, and all commits and pushes.
+- **Linux desktop:** discussion, editing, and tests with Claude. It has no Docker and no access to GitHub or Open-Meteo, so files are copied to the Mac by hand and nothing is committed there.
