@@ -4,9 +4,9 @@ Last updated: 2026-12-16
 
 ## Where we are
 
-Working on **M1** (see `ROADMAP.md`). Tasks 1 to 3, the event model, the processing contracts, and the outputs, are done.
+**M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** task 4, the reference scenarios. Choose the first small storm and decide its expected storm cells and alert changes before writing any code.
+**Next step:** start M2, the simulator. Decide how small the first version should be before writing any code.
 
 ## Done
 
@@ -15,13 +15,14 @@ Working on **M1** (see `ROADMAP.md`). Tasks 1 to 3, the event model, the process
 - Event model: `Station` and `WeatherEvent` in `stormtracker/events.py`.
 - Processing contracts: four functions in `stormtracker/validation.py`, with 17 tests in `tests/test_validation.py`.
 - Outputs: `StormCell` and `AlertChange` in `stormtracker/storms.py`.
+- Reference scenarios: `tests/moving_storm.py` and `tests/two_storms.py`, each with tests that check the scenario for mistakes. There are 22 tests in total.
 
 ## M1 tasks
 
 1. **Event model** (done): what a station sends
 2. **Processing contracts** (done): rules for invalid, unknown-station, duplicate, and late events
 3. **Outputs** (done): what a storm cell and an alert look like, including alert lifecycle states
-4. **Reference scenarios** (next): fixed inputs with expected outputs
+4. **Reference scenarios** (done): fixed inputs with expected outputs
 
 Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 
@@ -136,9 +137,36 @@ A change is recorded only when the level changes. The engine records all four ch
 
 The duration of a storm is not stored, because it can be calculated from `opened` and `closed`.
 
+The change depends on the level before and after, similar to the life cycle of a ticket:
+
+| Level before | Level now | Change |
+|---|---|---|
+| none | `WARNING` or `SEVERE` | `opened` |
+| `WARNING` | `SEVERE` | `escalated` |
+| `SEVERE` | `WARNING` | `de-escalated` |
+| `WARNING` or `SEVERE` | none | `closed` |
+
+An alert always starts with `opened`, even if it starts directly at `SEVERE`.
+
 ### Still open
 
 - A `StormCell` cannot show which storm cells it came from after merging or splitting. This is added in M4.
+- If a storm drops below the limit and its alert is closed, but the same storm gets strong again shortly after: is the old alert reopened, or is a new one opened? Decide in M5.
+
+## Reference scenarios
+
+A scenario has stations, measurements, and the storm cells and alert changes the engine has to produce from them. The engine does not exist yet, so for now the tests only check that the scenarios are consistent.
+
+| Scenario | What it shows | Measurements | Storm cells | Alert changes |
+|---|---|---|---|---|
+| `moving_storm.py` | one storm moves over three stations and keeps its ID and its alert | 15 | 3 | 4 |
+| `two_storms.py` | two storms at the same time have their own IDs and alerts | 5 | 2 | 2 |
+
+- A station belongs to a storm from gusts of 75 km/h, the same limit as for `WARNING`.
+- Stormy stations that are direct neighbours belong to the same storm. A calm station in between separates two storms.
+- Both scenarios use gusts only. Wind speed and precipitation are `None`.
+- Measurements are written with a decimal point (`110.0`, not `110`), because the logs in M6 have to be identical to the last character.
+- Scenarios for merging and splitting follow in M4.
 
 ## Proposed, not confirmed yet
 
