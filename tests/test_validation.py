@@ -1,12 +1,20 @@
 from datetime import datetime, timezone
 
 from stormtracker.events import WeatherEvent
-from stormtracker.validation import invalid_reasons, is_known_station
+from stormtracker.validation import duplicate_status, invalid_reasons, is_known_station
 
 
 TEN_UTC = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
 NO_TIME_ZONE = datetime(2026, 12, 15, 10, 0)
 KNOWN_STATION_IDS = {"ST-0001", "ST-0002"}
+FIRST_EVENT = WeatherEvent(
+    station_id="ST-0001",
+    event_time=TEN_UTC,
+    wind_speed_kmh=85.0,
+    wind_gusts_kmh=110.0,
+    precipitation_mm=2.0,
+    )
+ACCEPTED_EVENTS = {("ST-0001", TEN_UTC): FIRST_EVENT}
 
 
 def test_one_missing_value_is_valid():
@@ -128,3 +136,36 @@ def test_unknown_station():
         precipitation_mm=0.0,
       )
     assert is_known_station(event,KNOWN_STATION_IDS) is False
+
+
+def test_new_event():
+    event = WeatherEvent(
+        station_id="ST-0002",
+        event_time=TEN_UTC,
+        wind_speed_kmh=85.0,
+        wind_gusts_kmh=110.0,
+        precipitation_mm=2.0,
+        )
+    assert duplicate_status(event, ACCEPTED_EVENTS) == "new"
+
+
+def test_duplicate_event ():
+    event = WeatherEvent(
+    station_id="ST-0001",
+    event_time=TEN_UTC,
+    wind_speed_kmh=85.0,
+    wind_gusts_kmh=110.0,
+    precipitation_mm=2.0,
+    )
+    assert duplicate_status(event, ACCEPTED_EVENTS) == "duplicate"
+
+
+def test_conflicting_event():
+    event = WeatherEvent(
+    station_id="ST-0001",
+    event_time=TEN_UTC,
+    wind_speed_kmh=40.0,
+    wind_gusts_kmh=60.0,
+    precipitation_mm=2.0,
+    )
+    assert duplicate_status(event, ACCEPTED_EVENTS) == "conflict"

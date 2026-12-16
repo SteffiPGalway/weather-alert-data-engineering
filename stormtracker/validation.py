@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from stormtracker.events import WeatherEvent
 
 
@@ -29,3 +31,19 @@ def invalid_reasons(event: WeatherEvent) -> list[str]:
 
 def is_known_station(event: WeatherEvent, known_station_ids: set[str]) -> bool:
     return event.station_id in known_station_ids
+
+
+def duplicate_status(
+    event: WeatherEvent,
+    accepted_events: dict[tuple[str, datetime], WeatherEvent],
+) -> str:
+    key = (event.station_id, event.event_time)
+    first_event = accepted_events.get(key)
+
+    if first_event is None:
+        return "new"
+
+    if event == first_event:
+        return "duplicate"
+
+    return "conflict"
