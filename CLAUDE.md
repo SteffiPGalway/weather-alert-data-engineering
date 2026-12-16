@@ -91,7 +91,7 @@ python -m orchestration.scheduler
 
 Run modules from the repo root with `python -m`; packages import each other by top-level name (`config`, `ingestion`, `alerts`).
 
-The tests cover only `stormtracker/`, not the prototype. There is no lint configuration yet. Vitest is planned for the frontend.
+Run the tests with `python -m pytest`, not just `pytest`: only the first puts the repo root on the import path, which the tests need to find `stormtracker` and `tests`. The tests cover only `stormtracker/`, not the prototype. There is no lint configuration yet. Vitest is planned for the frontend.
 
 ## Architecture
 
@@ -104,6 +104,8 @@ The repository contains two separate parts: the new engine and the prototype. Th
   - `invalid_reasons()` returns a list of reasons, and an empty list means the event is valid. It reports problems instead of raising, so that one bad event cannot stop the engine. Call it first, because `is_too_late()` raises if the event time or its time zone is missing.
   - `is_known_station()`, `duplicate_status()`, and `is_too_late()` get what they compare with (station IDs, accepted events, newest event time, allowed delay) as parameters.
 - `storms.py` defines the outputs, also as frozen dataclasses. `StormCell` is a snapshot of one storm at one moment, and `AlertChange` is one entry in the history of an alert. Nothing creates them yet.
+
+`tests/moving_storm.py` and `tests/two_storms.py` are reference scenarios, not tests: measurements together with the storm cells and alert changes the engine has to produce from them in M3 to M5. `test_moving_storm.py` and `test_two_storms.py` check that they are consistent.
 
 ### Prototype
 
