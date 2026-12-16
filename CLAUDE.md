@@ -103,6 +103,7 @@ The repository contains two separate parts: the new engine and the prototype. Th
 - `validation.py` has the rules for incoming events. The functions only answer a question. They keep no state, and nothing calls them yet apart from the tests.
   - `invalid_reasons()` returns a list of reasons, and an empty list means the event is valid. It reports problems instead of raising, so that one bad event cannot stop the engine. Call it first, because `is_too_late()` raises if the event time or its time zone is missing.
   - `is_known_station()`, `duplicate_status()`, and `is_too_late()` get what they compare with (station IDs, accepted events, newest event time, allowed delay) as parameters.
+- `storms.py` defines the outputs, also as frozen dataclasses. `StormCell` is a snapshot of one storm at one moment, and `AlertChange` is one entry in the history of an alert. Nothing creates them yet.
 
 ### Prototype
 

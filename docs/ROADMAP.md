@@ -23,6 +23,7 @@
 - Implement a spatial adjacency graph and connected-component detection to group neighbouring stations into storm cells.
 - Develop deterministic storm cell identifiers and tracking logic across consecutive event-time windows.
 - Implement movement, merging, splitting, formation, and dissipation handling.
+- Extend `StormCell` so that it shows which storm cells it came from after merging or splitting.
 - Validate the algorithms against predefined synthetic reference scenarios.
 
 ### M5 – Stateful Alert Lifecycle Engine

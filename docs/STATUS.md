@@ -4,9 +4,9 @@ Last updated: 2026-12-16
 
 ## Where we are
 
-Working on **M1** (see `ROADMAP.md`). Tasks 1 and 2, the event model and the processing contracts, are written and tested.
+Working on **M1** (see `ROADMAP.md`). Tasks 1 to 3, the event model, the processing contracts, and the outputs, are done.
 
-**Next step:** task 3, the outputs. Decide what a storm cell and an alert look like before writing any code.
+**Next step:** task 4, the reference scenarios. Choose the first small storm and decide its expected storm cells and alert changes before writing any code.
 
 ## Done
 
@@ -14,13 +14,14 @@ Working on **M1** (see `ROADMAP.md`). Tasks 1 and 2, the event model and the pro
 - Roadmap saved in `docs/ROADMAP.md`.
 - Event model: `Station` and `WeatherEvent` in `stormtracker/events.py`.
 - Processing contracts: four functions in `stormtracker/validation.py`, with 17 tests in `tests/test_validation.py`.
+- Outputs: `StormCell` and `AlertChange` in `stormtracker/storms.py`.
 
 ## M1 tasks
 
 1. **Event model** (done): what a station sends
 2. **Processing contracts** (done): rules for invalid, unknown-station, duplicate, and late events
-3. **Outputs** (next): what a storm cell and an alert look like, including alert lifecycle states
-4. **Reference scenarios:** fixed inputs with expected outputs
+3. **Outputs** (done): what a storm cell and an alert look like, including alert lifecycle states
+4. **Reference scenarios** (next): fixed inputs with expected outputs
 
 Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 
@@ -92,6 +93,52 @@ An event is too late if it is more than the allowed delay behind the newest even
 
 - A measurement of `nan` ("not a number") is accepted, because every comparison with it is false.
 - A station whose clock is far ahead would move the newest event time forward and make all other events too late. Solve this in M3 at the latest.
+
+## Outputs
+
+These are only definitions. Finding and tracking storm cells is M4, and creating alert changes is M5.
+
+### Storm cell
+
+A `StormCell` is a snapshot of one storm at one moment. The same `cell_id` in several snapshots means that it is the same storm.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `cell_id` | `str` | which storm it is |
+| `observed_at` | `datetime` in UTC | time of the snapshot |
+| `station_ids` | `tuple[str, ...]` | stations the storm covers |
+| `max_wind_speed_kmh` | `float \| None` | highest wind speed of these stations |
+| `max_wind_gusts_kmh` | `float \| None` | highest gusts of these stations |
+
+- `station_ids` is a tuple because a set has no fixed order, which would break the identical logs in M6.
+- Both wind values are kept, so the strength is still known if one kind of sensor fails.
+- First idea for M4: two snapshots in a row that share a station show the same storm. This fails for a small, very fast storm.
+
+### Alert
+
+An alert belongs to one storm and has many changes. Every change is one `AlertChange` record. Records are only added, never changed.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `alert_id` | `str` | which alert it is |
+| `cell_id` | `str` | the storm it belongs to |
+| `changed_at` | `datetime` in UTC | time of the change, taken from the events |
+| `change` | `str` | `opened`, `escalated`, `de-escalated`, or `closed` |
+| `level` | `str \| None` | level after the change, `None` after `closed` |
+
+| Level | Strongest gusts (example limits, to be configurable) |
+|---|---|
+| none | below 75 km/h |
+| `WARNING` | from 75 km/h |
+| `SEVERE` | from 100 km/h |
+
+A change is recorded only when the level changes. The engine records all four changes, but people are notified only for `opened` and `escalated`: they need a warning, not constant updates. Sending notifications is not part of the roadmap.
+
+The duration of a storm is not stored, because it can be calculated from `opened` and `closed`.
+
+### Still open
+
+- A `StormCell` cannot show which storm cells it came from after merging or splitting. This is added in M4.
 
 ## Proposed, not confirmed yet
 
