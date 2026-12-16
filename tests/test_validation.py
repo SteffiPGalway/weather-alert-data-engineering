@@ -1,10 +1,12 @@
 from datetime import datetime, timezone
 
 from stormtracker.events import WeatherEvent
-from stormtracker.validation import invalid_reasons
+from stormtracker.validation import invalid_reasons, is_known_station
+
 
 TEN_UTC = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
 NO_TIME_ZONE = datetime(2026, 12, 15, 10, 0)
+KNOWN_STATION_IDS = {"ST-0001", "ST-0002"}
 
 
 def test_one_missing_value_is_valid():
@@ -104,3 +106,25 @@ def test_missing_time():
         precipitation_mm=0.0,
       )
     assert invalid_reasons(event) == ["event_time is missing"]
+
+
+def test_known_station():
+    event = WeatherEvent(
+        station_id="ST-0001",
+        event_time=TEN_UTC,
+        wind_speed_kmh=85.0,
+        wind_gusts_kmh=110.0,
+        precipitation_mm=0.0,
+      )
+    assert is_known_station(event,KNOWN_STATION_IDS) is True
+
+
+def test_unknown_station():
+    event = WeatherEvent(
+        station_id="ST-9999",
+        event_time=TEN_UTC,
+        wind_speed_kmh=85.0,
+        wind_gusts_kmh=110.0,
+        precipitation_mm=0.0,
+      )
+    assert is_known_station(event,KNOWN_STATION_IDS) is False
