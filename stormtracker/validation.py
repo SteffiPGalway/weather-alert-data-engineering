@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from stormtracker.events import WeatherEvent
 
@@ -47,3 +47,16 @@ def duplicate_status(
         return "duplicate"
 
     return "conflict"
+
+
+def is_too_late(
+    event: WeatherEvent,
+    newest_event_time: datetime,
+    allowed_delay: timedelta,
+) -> bool:
+    time_difference = newest_event_time - event.event_time
+    if time_difference > allowed_delay:
+        return True
+    else:
+        return False
+
