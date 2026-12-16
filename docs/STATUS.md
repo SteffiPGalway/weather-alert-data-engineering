@@ -1,29 +1,25 @@
 # Project Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Where we are
 
-Working on **M1, task 2: the processing contracts** (see `ROADMAP.md`). The rules for invalid events are written and tested.
+Working on **M1** (see `ROADMAP.md`). Tasks 1 and 2, the event model and the processing contracts, are written and tested.
 
-**Next step:** decide what happens to events from unknown stations, then duplicates, then late events. Discuss each rule before writing any code.
+**Next step:** task 3, the outputs. Decide what a storm cell and an alert look like before writing any code.
 
 ## Done
 
 - Working baseline merged into `main` (`Restore a working baseline`). One scheduler cycle with live Open-Meteo data stored six observations and one FROST alert.
 - Roadmap saved in `docs/ROADMAP.md`.
 - Event model: `Station` and `WeatherEvent` in `stormtracker/events.py`.
-- Validation: `invalid_reasons()` in `stormtracker/validation.py`, with nine tests in `tests/test_validation.py`.
+- Processing contracts: four functions in `stormtracker/validation.py`, with 17 tests in `tests/test_validation.py`.
 
 ## M1 tasks
 
 1. **Event model** (done): what a station sends
-2. **Processing contracts** (in progress):
-   - Invalid events (done)
-   - Unknown stations (next)
-   - Duplicates: the key is decided, the handling is not
-   - Late events
-3. **Outputs:** what a storm cell and an alert look like, including alert lifecycle states
+2. **Processing contracts** (done): rules for invalid, unknown-station, duplicate, and late events
+3. **Outputs** (next): what a storm cell and an alert look like, including alert lifecycle states
 4. **Reference scenarios:** fixed inputs with expected outputs
 
 Storm cells are only *defined* in M1. Detecting and tracking them is M4.
@@ -52,7 +48,23 @@ Event fields:
 | `wind_gusts_kmh` | `float \| None` |
 | `precipitation_mm` | `float \| None` |
 
-## Rules for invalid events
+## Processing contracts
+
+These are only the rules. The engine that applies them, remembers accepted events, and records the reasons is built in M3.
+
+What has already been processed stays as it is. No rule changes an earlier result.
+
+| Case | Function | What the engine does |
+|---|---|---|
+| Invalid | `invalid_reasons()` | reject, record all reasons |
+| Unknown station | `is_known_station()` | reject, record the reason |
+| Duplicate: same key, same values | `duplicate_status()` | keep the first, ignore the second |
+| Conflict: same key, different values | `duplicate_status()` | keep the first, ignore the second, record the conflict |
+| Too late | `is_too_late()` | reject, record the reason |
+
+`invalid_reasons()` has to come first: `is_too_late()` raises an error if the event time or its time zone is missing.
+
+### Invalid events
 
 An event is rejected as a whole if any of these is true, even if its other values look correct. All reasons are reported, not only the first one.
 
@@ -68,7 +80,18 @@ An event is rejected as a whole if any of these is true, even if its other value
 
 One or two missing measurements are fine, and `0` is a valid value. We do not guess missing information such as the time zone.
 
-Still open: a measurement of `nan` ("not a number") is accepted, because every comparison with it is false.
+### Unknown stations
+
+The engine never adds a station by itself, because an event has no coordinates and a wrong ID cannot be told apart from a new station. A person adds new stations. In the simulator, the station list stays the same for the whole run.
+
+### Late events
+
+An event is too late if it is more than the allowed delay behind the newest event time. The allowed delay is 5 minutes, and an event exactly 5 minutes behind is still in time. The computer's clock is not used, so replaying the same events gives the same result.
+
+### Still open
+
+- A measurement of `nan` ("not a number") is accepted, because every comparison with it is false.
+- A station whose clock is far ahead would move the newest event time forward and make all other events too late. Solve this in M3 at the latest.
 
 ## Proposed, not confirmed yet
 
