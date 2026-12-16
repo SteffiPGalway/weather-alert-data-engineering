@@ -25,3 +25,7 @@ def invalid_reasons(event: WeatherEvent) -> list[str]:
         reasons.append("wind gusts are lower than wind speed")
 
     return reasons
+
+
+def is_known_station(event: WeatherEvent, known_station_ids: set[str]) -> bool:
+    return event.station_id in known_station_ids
