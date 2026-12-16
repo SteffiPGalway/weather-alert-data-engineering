@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from stormtracker.events import WeatherEvent
-from stormtracker.validation import duplicate_status, invalid_reasons, is_known_station
+from stormtracker.validation import duplicate_status, invalid_reasons, is_known_station, is_too_late
 
 
 TEN_UTC = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
@@ -15,6 +15,9 @@ FIRST_EVENT = WeatherEvent(
     precipitation_mm=2.0,
     )
 ACCEPTED_EVENTS = {("ST-0001", TEN_UTC): FIRST_EVENT}
+
+NEWEST_TIME = datetime(2026, 12, 15, 10, 8, tzinfo=timezone.utc)
+ALLOWED_DELAY = timedelta(minutes=5)
 
 
 def test_one_missing_value_is_valid():
@@ -169,3 +172,36 @@ def test_conflicting_event():
     precipitation_mm=2.0,
     )
     assert duplicate_status(event, ACCEPTED_EVENTS) == "conflict"
+
+
+def test_event_in_time():
+    event = WeatherEvent(
+    station_id="ST-0001",
+    event_time=datetime(2026, 12, 15, 10, 5, tzinfo=timezone.utc),
+    wind_speed_kmh=40.0,
+    wind_gusts_kmh=60.0,
+    precipitation_mm=2.0,
+    )
+    assert is_too_late(event, NEWEST_TIME, ALLOWED_DELAY) is False
+
+
+def test_event_exactly_at_limit():
+    event = WeatherEvent(
+    station_id="ST-0001",
+    event_time=datetime(2026, 12, 15, 10, 3, tzinfo=timezone.utc),
+    wind_speed_kmh=40.0,
+    wind_gusts_kmh=60.0,
+    precipitation_mm=2.0,
+    )
+    assert is_too_late(event, NEWEST_TIME, ALLOWED_DELAY) is False
+
+
+def test_event_too_late():
+    event = WeatherEvent(
+    station_id="ST-0001",
+    event_time=datetime(2026, 12, 15, 10, 1, tzinfo=timezone.utc),
+    wind_speed_kmh=40.0,
+    wind_gusts_kmh=60.0,
+    precipitation_mm=2.0,
+    )
+    assert is_too_late(event, NEWEST_TIME, ALLOWED_DELAY) is True
