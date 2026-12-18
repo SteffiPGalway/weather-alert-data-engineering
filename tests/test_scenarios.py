@@ -116,3 +116,43 @@ def test_each_storm_has_its_own_alert():
         alert_ids = {alert_id for cell_id, alert_id in pairs}
         assert len(pairs) == len(cell_ids)
         assert len(pairs) == len(alert_ids)
+
+
+def storm_groups(scenario, time):
+    """Return the stations of each storm at one time, from west to east."""
+    gusts = {}
+    for event in scenario.EVENTS:
+        if event.event_time == time:
+            gusts[event.station_id] = event.wind_gusts_kmh
+    groups = []
+    group = []
+    for station in scenario.STATIONS:
+        if gusts[station.station_id] >= WARNING_LIMIT_KMH:
+            group.append(station.station_id)
+        elif group:
+            groups.append(tuple(group))
+            group = []
+    if group:  # the last group may still be open
+        groups.append(tuple(group))
+    return groups
+
+
+def test_storm_groups():
+    at = moving_storm.at
+    assert storm_groups(moving_storm, at(0)) == []
+    assert storm_groups(moving_storm, at(20)) == [("ST-0001", "ST-0002")]
+    assert storm_groups(two_storms, at(0)) == [
+        ("ST-0001", "ST-0002"),
+        ("ST-0004", "ST-0005"),
+    ]
+
+
+def test_storm_cells_match_the_groups():
+    for scenario in [moving_storm, two_storms]:
+        times = sorted({event.event_time for event in scenario.EVENTS})
+        for time in times:
+            cells = []
+            for cell in scenario.EXPECTED_STORM_CELLS:
+                if cell.observed_at == time:
+                    cells.append(cell.station_ids)
+            assert cells == storm_groups(scenario, time)
