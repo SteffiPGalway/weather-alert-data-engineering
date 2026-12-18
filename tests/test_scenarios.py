@@ -105,3 +105,14 @@ def test_alert_changes_match_the_storm_cells():
         (two_storms, "CELL-0002"),
     ]:
         assert changes_of(scenario, cell_id) == expected_changes_of(scenario, cell_id)
+
+
+def test_each_storm_has_its_own_alert():
+    for scenario in [moving_storm, two_storms]:
+        pairs = set()
+        for alert_change in scenario.EXPECTED_ALERT_CHANGES:
+            pairs.add((alert_change.cell_id, alert_change.alert_id))
+        cell_ids = {cell_id for cell_id, alert_id in pairs}
+        alert_ids = {alert_id for cell_id, alert_id in pairs}
+        assert len(pairs) == len(cell_ids)
+        assert len(pairs) == len(alert_ids)
