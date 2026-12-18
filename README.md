@@ -19,6 +19,16 @@ The existing prototype includes:
 
 The original project was initially designed around a Flask-based weather application. The current prototype is exploratory and is not intended for production use.
 
+## New Engine (in development)
+
+The stream processing engine is being built in `stormtracker/`, separately from the prototype. So far it contains:
+
+- The event model for weather stations and measurements
+- Rules for invalid, unknown-station, duplicate, and late events
+- The definitions of storm cells and alert changes
+
+ `tests/` contains the tests and two reference scenarios with expected results. The engine does not process events yet. See `docs/STATUS.md` for the current status and `docs/ROADMAP.md` for the milestones.
+
 ## Planned Evolution
 
 The next development phase will focus on building a custom weather event stream processing engine rather than simply extending the existing data pipeline.
@@ -39,9 +49,23 @@ Planned capabilities include:
 - React and TypeScript frontend
 - Automated integration and reliability testing
 
-These capabilities are planned additions and are not part of the current implementation.
+Apart from the first building blocks described above, these capabilities are not implemented yet.
+
+## Running the Tests
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
 ## Technology Stack
+
+### New Engine
+
+- Python
+- pytest
 
 ### Existing Prototype
 
@@ -61,7 +85,6 @@ These capabilities are planned additions and are not part of the current impleme
 - Vite
 - Tailwind CSS
 - Prometheus
-- pytest
 - Vitest
 
 ## Repository Structure
@@ -70,12 +93,16 @@ These capabilities are planned additions and are not part of the current impleme
 weather-alert-data-engineering/
 ├── alerts/
 ├── config/
+├── docs/
 ├── ingestion/
 ├── orchestration/
 ├── storage/
+├── stormtracker/
+├── tests/
 ├── docker-compose.yaml
 ├── pyproject.toml
 ├── requirements.txt
+├── requirements-dev.txt
 ├── setup.py
 ├── .gitignore
 ├── LICENSE
