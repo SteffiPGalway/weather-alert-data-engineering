@@ -6,7 +6,7 @@ Last updated: 2026-12-18
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** start M2, the simulator. Decide how small the first version should be before writing any code.
+**Next step:** M2 task 1, the station network.
 
 ## Done
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-18
 - Event model: `Station` and `WeatherEvent` in `stormtracker/events.py`.
 - Processing contracts: four functions in `stormtracker/validation.py`, with 17 tests in `tests/test_validation.py`.
 - Outputs: `StormCell` and `AlertChange` in `stormtracker/storms.py`.
-- Reference scenarios: tests/moving_storm.py and tests/two_storms.py, each with tests that check the scenario for mistakes. tests/test_scenarios.py checks the alert changes, alert IDs, and station groups of both. There are 30 tests in total.
+- Reference scenarios: `tests/moving_storm.py` and `tests/two_storms.py`, each with tests that check the scenario for mistakes. `tests/test_scenarios.py` checks the alert changes, alert IDs, and station groups of both. There are 30 tests in total.
 
 ## M1 tasks
 
@@ -25,6 +25,19 @@ Last updated: 2026-12-18
 4. **Reference scenarios** (done): fixed inputs with expected outputs
 
 Storm cells are only *defined* in M1. Detecting and tracking them is M4.
+
+## M2 tasks
+
+1. **Station network**: any number of stations from a config and a seed
+2. **One moving storm**: gusts for any place and time
+3. **Event stream**: measurements every minute, one event at a time
+4. **Storm life cycle**: storms form, grow, weaken, and dissipate
+5. **Several storms**: storms merge and split
+6. **Sensor faults**: missing and invalid measurements
+7. **Delivery faults**: duplicates, late and out-of-order events
+8. **Full-size check**: 1,000 stations with steady memory use, plus docs
+
+Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 
 ## Decisions
 
@@ -41,6 +54,8 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 - Pull requests are small and merged with "Squash and merge".
 - Simulated stations report every minute by default (configurable). With 10-minute reports and an allowed delay of 5 minutes, a late event would always be rejected.
 - The engine evaluates events in windows. 5 minutes is the first idea, to be decided in M3.
+- Simulated stations stand on a grid about 10 km apart, each shifted by a small random distance. Fully random positions would leave large gaps.
+- A simulation has one seed, and every step gets its own random generator created from it. Switching on a fault must not change the weather.
 
 Event fields:
 
@@ -169,10 +184,6 @@ A scenario has stations, measurements, and the storm cells and alert changes the
 - Both scenarios use gusts only. Wind speed and precipitation are `None`.
 - Measurements are written with a decimal point (`110.0`, not `110`), because the logs in M6 have to be identical to the last character.
 - Scenarios for merging and splitting follow in M4.
-
-## Proposed, not confirmed yet
-
-- Start M2 with a few stations and one moving storm, then grow it
 
 ## Keep in mind
 
