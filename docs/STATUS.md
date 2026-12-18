@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-18
 
 ## Where we are
 
@@ -39,6 +39,8 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 - All new engine code goes into the package `stormtracker/`. Files are added only when a task needs them.
 - Events are frozen standard-library dataclasses. They do not check types or values, so invalid events can exist and are handled by the rules from task 2. Pydantic remains an option and is planned for the API in M7.
 - Pull requests are small and merged with "Squash and merge".
+- Simulated stations report every minute by default (configurable). With 10-minute reports and an allowed delay of 5 minutes, a late event would always be rejected.
+- The engine evaluates events in windows. 5 minutes is the first idea, to be decided in M3.
 
 Event fields:
 
