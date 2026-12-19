@@ -3,6 +3,7 @@ import pytest
 from stormtracker.events import Station
 from stormtracker.simulator import (
     SimulatedStorm,
+    distance_km,
     grid_position,
     make_station_id,
     make_stations,
@@ -72,3 +73,9 @@ def test_storm_position():
     assert storm_position(storm, 0) == (100, 10)
     assert storm_position(storm, 60) == (40, 40)
     assert storm_position(storm, 10) == (90, 15)
+
+
+def test_distance_km():
+    assert distance_km(0, 0, 3, 4) == 5
+    assert distance_km(3, 4, 0, 0) == 5
+    assert distance_km(10, 10, 10, 30) == 20

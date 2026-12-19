@@ -67,3 +67,12 @@ def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]
     east_km = storm.start_east_km + storm.speed_east_kmh * minutes / 60
     north_km = storm.start_north_km + storm.speed_north_kmh * minutes / 60
     return (east_km, north_km)
+
+
+def distance_km(
+    from_east_km: float, from_north_km: float, to_east_km: float, to_north_km: float
+) -> float:
+    """Return the direct distance between two points."""
+    east_difference = from_east_km - to_east_km
+    north_difference = from_north_km - to_north_km
+    return math.sqrt(east_difference**2 + north_difference**2)
