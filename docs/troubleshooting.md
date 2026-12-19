@@ -1,0 +1,27 @@
+# Troubleshooting
+
+Only problems we have actually run into. Add new ones as they come up.
+
+## Tests
+
+| Problem | Cause | Fix |
+|---|---|---|
+| A function returns `None` unexpectedly | It still contains `...`, or no `return` was reached | Add the `return`; check that every case is covered |
+| The error does not match the code on screen | The file was not saved before the test run | `Cmd+S`, then run again |
+| `ModuleNotFoundError: No module named 'tests...'` | The file is missing or its name is spelled differently | `ls tests/` |
+| `AttributeError: ... has no attribute ...` | The field belongs to a different object | Check the class, for example in `stormtracker/storms.py` |
+| `list.append() takes exactly one argument` | Several values were passed | Add inner brackets: `items.append((a, b, c))` |
+
+## Git
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `git branch -d` says "not fully merged" | "Squash and merge" creates a new commit | If the pull request is merged and the tests pass on `main`: `git branch -D name` |
+| You are still on `main` with uncommitted changes | No branch was created yet | `git switch -c name` takes the changes with you |
+
+## VS Code
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `settings.json` says "expected comma" | The setting above has no comma | Add a comma after it |
+| Ruff does not format or still shows messages | Settings are not loaded yet | `Cmd+Shift+P`, then "Developer: Reload Window" |
