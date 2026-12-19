@@ -1,11 +1,13 @@
 import math
 import random
+from dataclasses import dataclass
 
 from stormtracker.events import Station
 
 ORIGIN_LATITUDE = 47.38
 ORIGIN_LONGITUDE = 8.54
 KM_PER_DEGREE_LATITUDE = 111.0
+BACKGROUND_GUSTS_KMH = 15.0
 
 
 def make_station_id(number: int) -> str:
@@ -49,3 +51,46 @@ def make_stations(
         station_id = make_station_id(number)
         stations.append(Station(station_id, latitude, longitude))
     return stations
+
+
+@dataclass(frozen=True)
+class SimulatedStorm:
+    start_east_km: float
+    start_north_km: float
+    speed_east_kmh: float
+    speed_north_kmh: float
+    radius_km: float
+    peak_gusts_kmh: float
+
+
+def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]:
+    """Return (east_km, north_km) of the storm centre after some minutes."""
+    east_km = storm.start_east_km + storm.speed_east_kmh * minutes / 60
+    north_km = storm.start_north_km + storm.speed_north_kmh * minutes / 60
+    return (east_km, north_km)
+
+
+def distance_km(
+    from_east_km: float, from_north_km: float, to_east_km: float, to_north_km: float
+) -> float:
+    """Return the direct distance between two points."""
+    east_difference = from_east_km - to_east_km
+    north_difference = from_north_km - to_north_km
+    return math.sqrt(east_difference**2 + north_difference**2)
+
+
+def gusts_at_distance(storm: SimulatedStorm, distance: float) -> float:
+    """Return the gusts at a distance in km from the storm centre."""
+    if distance >= storm.radius_km:
+        return BACKGROUND_GUSTS_KMH
+    share = 1 - distance / storm.radius_km
+    return BACKGROUND_GUSTS_KMH + (storm.peak_gusts_kmh - BACKGROUND_GUSTS_KMH) * share
+
+
+def gusts_at(
+    storm: SimulatedStorm, east_km: float, north_km: float, minutes: float
+) -> float:
+    """Return the gusts at a place, some minutes after the start."""
+    centre_east, centre_north = storm_position(storm, minutes)
+    distance = distance_km(centre_east, centre_north, east_km, north_km)
+    return gusts_at_distance(storm, distance)

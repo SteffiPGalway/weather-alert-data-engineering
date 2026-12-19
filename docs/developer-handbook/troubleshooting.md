@@ -19,6 +19,13 @@ Only problems we have actually run into. Add new ones as they come up.
 | `git branch -d` says "not fully merged" | "Squash and merge" creates a new commit | If the pull request is merged and the tests pass on `main`: `git branch -D name` |
 | You are still on `main` with uncommitted changes | No branch was created yet | `git switch -c name` takes the changes with you |
 
+## Terminal
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `zsh: permission denied: some/folder/` | A long command was split in two when pasted, so the folder name ran as a command | Run `git status`, then repeat the command in shorter pieces, one at a time |
+| `ls: ...: No such file or directory` for a file that exists | The terminal is in a subfolder | `cd "$(git rev-parse --show-toplevel)"` goes to the repository root |
+
 ## VS Code
 
 | Problem | Cause | Fix |

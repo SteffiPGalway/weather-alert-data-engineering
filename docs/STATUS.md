@@ -6,7 +6,7 @@ Last updated: 2026-12-19
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 2, one moving storm.
+**Next step:** M2 task 3, the event stream.
 
 ## Done
 
@@ -16,7 +16,8 @@ Last updated: 2026-12-19
 - Processing contracts: four functions in `stormtracker/validation.py`, with 17 tests in `tests/test_validation.py`.
 - Outputs: `StormCell` and `AlertChange` in `stormtracker/storms.py`.
 - Reference scenarios: `tests/moving_storm.py` and `tests/two_storms.py`, each with tests that check the scenario for mistakes. `tests/test_scenarios.py` checks the alert changes, alert IDs, and station groups of both. There are 30 tests for the M1 code and scenarios.
-- Station network: `make_stations()` in `stormtracker/simulator.py`, with 7 tests in `tests/test_simulator.py`. There are 37 tests in total.
+- Station network: `make_stations()` in `stormtracker/simulator.py`, tested in `tests/test_simulator.py`. There are 11 tests for the simulator so far.
+- Moving storm: `SimulatedStorm` and `gusts_at()` in `stormtracker/simulator.py` give the gusts at any place and time. There are 41 tests in total.
 
 ## M1 tasks
 
@@ -30,7 +31,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 ## M2 tasks
 
 1. **Station network** (done): any number of stations from a config and a seed
-2. **One moving storm**: gusts for any place and time
+2. **One moving storm** (done): gusts for any place and time
 3. **Event stream**: measurements every minute, one event at a time
 4. **Storm life cycle**: storms form, grow, weaken, and dissipate
 5. **Several storms**: storms merge and split
@@ -58,6 +59,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Simulated stations stand on a grid about 10 km apart, each shifted by a small random distance. Fully random positions would leave large gaps.
 - A simulation has one seed, and every step gets its own random generator created from it. Switching on a fault must not change the weather.
 - Simulator settings are plain function parameters for now. They move into a config class when there are more of them.
+- `SimulatedStorm` is what really happens in the simulation. `StormCell` is what the engine detects from the measurements.
+- Simulated storms are described in kilometres east and north of the grid's starting point, with a speed to the east and to the north.
+- Gusts get weaker evenly from the storm's centre to its radius. Outside there is a background of 15 km/h.
 
 Event fields:
 

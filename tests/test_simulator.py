@@ -2,9 +2,14 @@ import pytest
 
 from stormtracker.events import Station
 from stormtracker.simulator import (
+    SimulatedStorm,
+    distance_km,
     grid_position,
+    gusts_at,
+    gusts_at_distance,
     make_station_id,
     make_stations,
+    storm_position,
     to_coordinates,
 )
 
@@ -56,3 +61,42 @@ def test_shift_stays_within_the_limit():
 def test_thousand_stations_have_unique_ids():
     stations = make_stations(count=1000, seed=42)
     assert len({station.station_id for station in stations}) == 1000
+
+
+def test_storm_position():
+    storm = SimulatedStorm(
+        start_east_km=100,
+        start_north_km=10,
+        speed_east_kmh=-60,  # towards the west
+        speed_north_kmh=30,  # towards the north
+        radius_km=30,
+        peak_gusts_kmh=110,
+    )
+    assert storm_position(storm, 0) == (100, 10)
+    assert storm_position(storm, 60) == (40, 40)
+    assert storm_position(storm, 10) == (90, 15)
+
+
+def test_distance_km():
+    assert distance_km(0, 0, 3, 4) == 5
+    assert distance_km(3, 4, 0, 0) == 5
+    assert distance_km(10, 10, 10, 30) == 20
+
+
+def test_gusts_at_distance():
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+    assert gusts_at_distance(storm, 0) == 110
+    assert gusts_at_distance(storm, 10) == pytest.approx(78.3, abs=0.1)
+    assert gusts_at_distance(storm, 20) == pytest.approx(46.7, abs=0.1)
+    assert gusts_at_distance(storm, 30) == 15
+    assert gusts_at_distance(storm, 100) == 15
+
+
+def test_gusts_at():
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+    # A place 10 km east of the start: the storm arrives, then moves away.
+    assert gusts_at(storm, 10, 0, minutes=0) == pytest.approx(78.3, abs=0.1)
+    assert gusts_at(storm, 10, 0, minutes=10) == 110
+    assert gusts_at(storm, 10, 0, minutes=60) == 15
+    # A place 20 km north of the storm's path never gets a storm.
+    assert gusts_at(storm, 10, 20, minutes=10) == pytest.approx(46.7, abs=0.1)
