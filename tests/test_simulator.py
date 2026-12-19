@@ -5,6 +5,7 @@ from stormtracker.simulator import (
     SimulatedStorm,
     distance_km,
     grid_position,
+    gusts_at,
     gusts_at_distance,
     make_station_id,
     make_stations,
@@ -89,3 +90,13 @@ def test_gusts_at_distance():
     assert gusts_at_distance(storm, 20) == pytest.approx(46.7, abs=0.1)
     assert gusts_at_distance(storm, 30) == 15
     assert gusts_at_distance(storm, 100) == 15
+
+
+def test_gusts_at():
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+    # A place 10 km east of the start: the storm arrives, then moves away.
+    assert gusts_at(storm, 10, 0, minutes=0) == pytest.approx(78.3, abs=0.1)
+    assert gusts_at(storm, 10, 0, minutes=10) == 110
+    assert gusts_at(storm, 10, 0, minutes=60) == 15
+    # A place 20 km north of the storm's path never gets a storm.
+    assert gusts_at(storm, 10, 20, minutes=10) == pytest.approx(46.7, abs=0.1)

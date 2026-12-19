@@ -85,3 +85,12 @@ def gusts_at_distance(storm: SimulatedStorm, distance: float) -> float:
         return BACKGROUND_GUSTS_KMH
     share = 1 - distance / storm.radius_km
     return BACKGROUND_GUSTS_KMH + (storm.peak_gusts_kmh - BACKGROUND_GUSTS_KMH) * share
+
+
+def gusts_at(
+    storm: SimulatedStorm, east_km: float, north_km: float, minutes: float
+) -> float:
+    """Return the gusts at a place, some minutes after the start."""
+    centre_east, centre_north = storm_position(storm, minutes)
+    distance = distance_km(centre_east, centre_north, east_km, north_km)
+    return gusts_at_distance(storm, distance)
