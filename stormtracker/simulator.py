@@ -1,4 +1,5 @@
 import math
+import random
 
 from stormtracker.events import Station
 
@@ -31,14 +32,19 @@ def to_coordinates(east_km: float, north_km: float) -> tuple[float, float]:
 
 
 def make_stations(
-    count: int, columns: int = 40, spacing_km: float = 10.0
+    count: int,
+    seed: int,
+    columns: int = 40,
+    spacing_km: float = 10.0,
+    max_shift_km: float = 2.0,
 ) -> list[Station]:
     """Return the stations of a grid, starting in the south-west corner."""
     stations = []
+    generator = random.Random(f"{seed}-stations")
     for number in range(1, count + 1):
         row, column = grid_position(number, columns)
-        east_km = column * spacing_km
-        north_km = row * spacing_km
+        east_km = column * spacing_km + generator.uniform(-max_shift_km, max_shift_km)
+        north_km = row * spacing_km + generator.uniform(-max_shift_km, max_shift_km)
         latitude, longitude = to_coordinates(east_km, north_km)
         station_id = make_station_id(number)
         stations.append(Station(station_id, latitude, longitude))

@@ -31,10 +31,28 @@ def test_to_coordinates():
 
 
 def test_make_stations():
-    stations = make_stations(count=4, columns=3)
+    stations = make_stations(count=4, seed=42, columns=3, max_shift_km=0)
     assert len(stations) == 4
     assert stations[0] == Station("ST-0001", 47.38, 8.54)
     assert stations[1].longitude == pytest.approx(8.673, abs=0.001)  # east of 1
     assert stations[1].latitude == 47.38
     assert stations[3].latitude == pytest.approx(47.470, abs=0.001)  # north of 1
     assert stations[3].longitude == 8.54
+
+
+def test_same_seed_gives_same_stations():
+    assert make_stations(count=9, seed=42) == make_stations(count=9, seed=42)
+    assert make_stations(count=9, seed=42) != make_stations(count=9, seed=7)
+
+
+def test_shift_stays_within_the_limit():
+    grid = make_stations(count=100, seed=42, max_shift_km=0)
+    shifted = make_stations(count=100, seed=42)
+    for before, after in zip(grid, shifted):
+        assert abs(after.latitude - before.latitude) <= 2 / 111
+        assert abs(after.longitude - before.longitude) <= 2 / 75
+
+
+def test_thousand_stations_have_unique_ids():
+    stations = make_stations(count=1000, seed=42)
+    assert len({station.station_id for station in stations}) == 1000
