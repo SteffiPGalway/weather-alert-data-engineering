@@ -1,4 +1,12 @@
-from stormtracker.simulator import grid_position, make_station_id
+import pytest
+
+from stormtracker.events import Station
+from stormtracker.simulator import (
+    grid_position,
+    make_station_id,
+    make_stations,
+    to_coordinates,
+)
 
 
 def test_station_id():
@@ -13,3 +21,20 @@ def test_grid_position():
     assert grid_position(4, columns=3) == (1, 0)
     assert grid_position(5, columns=3) == (1, 1)
     assert grid_position(7, columns=3) == (2, 0)
+
+
+def test_to_coordinates():
+    assert to_coordinates(0, 0) == (47.38, 8.54)
+    latitude, longitude = to_coordinates(east_km=10, north_km=10)
+    assert latitude == pytest.approx(47.470, abs=0.001)
+    assert longitude == pytest.approx(8.673, abs=0.001)
+
+
+def test_make_stations():
+    stations = make_stations(count=4, columns=3)
+    assert len(stations) == 4
+    assert stations[0] == Station("ST-0001", 47.38, 8.54)
+    assert stations[1].longitude == pytest.approx(8.673, abs=0.001)  # east of 1
+    assert stations[1].latitude == 47.38
+    assert stations[3].latitude == pytest.approx(47.470, abs=0.001)  # north of 1
+    assert stations[3].longitude == 8.54

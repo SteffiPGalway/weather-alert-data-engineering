@@ -1,3 +1,12 @@
+import math
+
+from stormtracker.events import Station
+
+ORIGIN_LATITUDE = 47.38
+ORIGIN_LONGITUDE = 8.54
+KM_PER_DEGREE_LATITUDE = 111.0
+
+
 def make_station_id(number: int) -> str:
     """Return the ID of a station, for example "ST-0001" for number 1."""
     return f"ST-{number:04d}"
@@ -9,3 +18,28 @@ def grid_position(number: int, columns: int) -> tuple[int, int]:
     row = index // columns
     column = index % columns
     return (row, column)
+
+
+def to_coordinates(east_km: float, north_km: float) -> tuple[float, float]:
+    """Return (latitude, longitude) of a point east and north of the origin."""
+    km_per_degree_longitude = KM_PER_DEGREE_LATITUDE * math.cos(
+        math.radians(ORIGIN_LATITUDE)
+    )
+    latitude = ORIGIN_LATITUDE + north_km / KM_PER_DEGREE_LATITUDE
+    longitude = ORIGIN_LONGITUDE + east_km / km_per_degree_longitude
+    return (latitude, longitude)
+
+
+def make_stations(
+    count: int, columns: int = 40, spacing_km: float = 10.0
+) -> list[Station]:
+    """Return the stations of a grid, starting in the south-west corner."""
+    stations = []
+    for number in range(1, count + 1):
+        row, column = grid_position(number, columns)
+        east_km = column * spacing_km
+        north_km = row * spacing_km
+        latitude, longitude = to_coordinates(east_km, north_km)
+        station_id = make_station_id(number)
+        stations.append(Station(station_id, latitude, longitude))
+    return stations
