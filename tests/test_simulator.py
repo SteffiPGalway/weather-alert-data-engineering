@@ -2,9 +2,11 @@ import pytest
 
 from stormtracker.events import Station
 from stormtracker.simulator import (
+    SimulatedStorm,
     grid_position,
     make_station_id,
     make_stations,
+    storm_position,
     to_coordinates,
 )
 
@@ -56,3 +58,17 @@ def test_shift_stays_within_the_limit():
 def test_thousand_stations_have_unique_ids():
     stations = make_stations(count=1000, seed=42)
     assert len({station.station_id for station in stations}) == 1000
+
+
+def test_storm_position():
+    storm = SimulatedStorm(
+        start_east_km=100,
+        start_north_km=10,
+        speed_east_kmh=-60,  # towards the west
+        speed_north_kmh=30,  # towards the north
+        radius_km=30,
+        peak_gusts_kmh=110,
+    )
+    assert storm_position(storm, 0) == (100, 10)
+    assert storm_position(storm, 60) == (40, 40)
+    assert storm_position(storm, 10) == (90, 15)

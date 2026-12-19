@@ -1,5 +1,6 @@
 import math
 import random
+from dataclasses import dataclass
 
 from stormtracker.events import Station
 
@@ -49,3 +50,20 @@ def make_stations(
         station_id = make_station_id(number)
         stations.append(Station(station_id, latitude, longitude))
     return stations
+
+
+@dataclass(frozen=True)
+class SimulatedStorm:
+    start_east_km: float
+    start_north_km: float
+    speed_east_kmh: float
+    speed_north_kmh: float
+    radius_km: float
+    peak_gusts_kmh: float
+
+
+def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]:
+    """Return (east_km, north_km) of the storm centre after some minutes."""
+    east_km = storm.start_east_km + storm.speed_east_kmh * minutes / 60
+    north_km = storm.start_north_km + storm.speed_north_kmh * minutes / 60
+    return (east_km, north_km)
