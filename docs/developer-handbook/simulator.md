@@ -16,8 +16,12 @@ The same seed always gives the same network.
 
 ## Moving storm (being built, M2 task 2)
 
+The question to answer: how strong are the gusts at a place, at a given time?
+
 `SimulatedStorm` is what really happens in the simulation. `StormCell` is what
 the engine later detects from the measurements.
+
+### What describes a storm
 
 | Field | Meaning |
 |---|---|
@@ -27,19 +31,50 @@ the engine later detects from the measurements.
 | `radius_km` | how far its wind reaches |
 | `peak_gusts_kmh` | gusts at the centre |
 
-**Position:** start + speed x time. With minutes:
-`start_east_km + speed_east_kmh * minutes / 60`, and the same for north.
+Places are in kilometres east and north of the grid's starting point. The storm
+moves in a straight line at a constant speed and keeps its size and strength.
 
-**Gusts:** they get weaker evenly from the centre to the edge of the radius.
-Outside the radius there is a calm background of 15 km/h.
+### Step by step
+
+| Step | Function | Status |
+|---|---|---|
+| 1. Where is the centre after some minutes? | `storm_position(storm, minutes)` | built |
+| 2. How far is a place from the centre? | `distance_km(...)` | built |
+| 3. How strong are the gusts at that distance? | `gusts_at_distance(storm, distance)` | built |
+| 4. Put steps 1 to 3 together | | next |
+
+### 1. Position
+
+Position = start + speed x time. The speed is per hour, so minutes are divided
+by 60:
+
+    east_km  = start_east_km  + speed_east_kmh  * minutes / 60
+    north_km = start_north_km + speed_north_kmh * minutes / 60
+
+At 60 km/h, a storm moves 1 km per minute.
+
+### 2. Distance
+
+Pythagoras: with 3 km difference to the east and 4 km to the north, the direct
+distance is 5 km.
+
+### 3. Gusts
+
+The gusts get weaker evenly from the centre to the edge of the radius. From the
+edge outwards there is a calm background of 15 km/h (`BACKGROUND_GUSTS_KMH`).
+
+    share = 1 - distance / radius_km      (1 at the centre, 0 at the edge)
+    gusts = 15 + (peak_gusts_kmh - 15) * share
 
 Example with `peak_gusts_kmh=110` and `radius_km=30`:
 
-| Distance from centre | Gusts |
-|---|---|
-| 0 km | 110 |
-| 10 km | 78.3 |
-| 20 km | 46.7 |
-| 30 km or more | 15 |
+| Distance from centre | Share | Gusts |
+|---|---|---|
+| 0 km | 1 | 110 |
+| 10 km | 0.67 | 78.3 |
+| 15 km | 0.5 | 62.5 |
+| 20 km | 0.33 | 46.7 |
+| 30 km or more | 0 | 15 |
 
-A storm counts from 75 km/h, so here only about 11 km around the centre.
+A storm counts from 75 km/h, so here only about 11 km around the centre, much
+less than the radius.
