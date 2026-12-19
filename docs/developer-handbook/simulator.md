@@ -14,7 +14,7 @@ The simulator produces synthetic weather data for the engine. The code is in
 
 The same seed always gives the same network.
 
-## Moving storm (being built, M2 task 2)
+## Moving storm (built)
 
 The question to answer: how strong are the gusts at a place, at a given time?
 
@@ -41,7 +41,7 @@ moves in a straight line at a constant speed and keeps its size and strength.
 | 1. Where is the centre after some minutes? | `storm_position(storm, minutes)` | built |
 | 2. How far is a place from the centre? | `distance_km(...)` | built |
 | 3. How strong are the gusts at that distance? | `gusts_at_distance(storm, distance)` | built |
-| 4. Put steps 1 to 3 together | | next |
+| 4. Put steps 1 to 3 together | `gusts_at(storm, east_km, north_km, minutes)` | built |
 
 ### 1. Position
 
@@ -78,3 +78,14 @@ Example with `peak_gusts_kmh=110` and `radius_km=30`:
 
 A storm counts from 75 km/h, so here only about 11 km around the centre, much
 less than the radius.
+
+### 4. Gusts at a place and time
+
+`gusts_at()` runs steps 1 to 3. Example: a storm starts at 0 km and moves east at
+60 km/h. A station stands 10 km east of the start and never moves.
+
+| Minute | Storm centre | Distance to station | Gusts |
+|---|---|---|---|
+| 0 | 0 km | 10 km | 78.3 |
+| 10 | 10 km | 0 km | 110 |
+| 60 | 60 km | 50 km | 15 |
