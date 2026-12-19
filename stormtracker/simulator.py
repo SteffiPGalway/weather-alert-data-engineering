@@ -7,6 +7,7 @@ from stormtracker.events import Station
 ORIGIN_LATITUDE = 47.38
 ORIGIN_LONGITUDE = 8.54
 KM_PER_DEGREE_LATITUDE = 111.0
+BACKGROUND_GUSTS_KMH = 15.0
 
 
 def make_station_id(number: int) -> str:
@@ -76,3 +77,11 @@ def distance_km(
     east_difference = from_east_km - to_east_km
     north_difference = from_north_km - to_north_km
     return math.sqrt(east_difference**2 + north_difference**2)
+
+
+def gusts_at_distance(storm: SimulatedStorm, distance: float) -> float:
+    """Return the gusts at a distance in km from the storm centre."""
+    if distance >= storm.radius_km:
+        return BACKGROUND_GUSTS_KMH
+    share = 1 - distance / storm.radius_km
+    return BACKGROUND_GUSTS_KMH + (storm.peak_gusts_kmh - BACKGROUND_GUSTS_KMH) * share

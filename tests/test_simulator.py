@@ -5,6 +5,7 @@ from stormtracker.simulator import (
     SimulatedStorm,
     distance_km,
     grid_position,
+    gusts_at_distance,
     make_station_id,
     make_stations,
     storm_position,
@@ -79,3 +80,12 @@ def test_distance_km():
     assert distance_km(0, 0, 3, 4) == 5
     assert distance_km(3, 4, 0, 0) == 5
     assert distance_km(10, 10, 10, 30) == 20
+
+
+def test_gusts_at_distance():
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+    assert gusts_at_distance(storm, 0) == 110
+    assert gusts_at_distance(storm, 10) == pytest.approx(78.3, abs=0.1)
+    assert gusts_at_distance(storm, 20) == pytest.approx(46.7, abs=0.1)
+    assert gusts_at_distance(storm, 30) == 15
+    assert gusts_at_distance(storm, 100) == 15
