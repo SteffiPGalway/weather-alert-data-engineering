@@ -1,3 +1,9 @@
+"""Synthetic weather network: stations, storms and the events they measure.
+
+Places are given in kilometres east and north of the origin, the south-west
+corner of the station grid.
+"""
+
 import math
 import random
 from collections.abc import Iterator
@@ -24,7 +30,17 @@ def make_station_id(number: int) -> str:
 
 
 def grid_position(number: int, columns: int) -> tuple[int, int]:
-    """Return (row, column) of a station, both counted from 0."""
+    """Return the place of a station in the grid.
+
+    Stations fill the grid row by row, from west to east.
+
+    Args:
+        number: Number of the station, counted from 1.
+        columns: Number of stations in one row.
+
+    Returns:
+        (row, column), both counted from 0.
+    """
     index = number - 1
     row = index // columns
     column = index % columns
@@ -32,7 +48,18 @@ def grid_position(number: int, columns: int) -> tuple[int, int]:
 
 
 def to_coordinates(east_km: float, north_km: float) -> tuple[float, float]:
-    """Return (latitude, longitude) of a point east and north of the origin."""
+    """Turn kilometres from the origin into coordinates.
+
+    One degree of longitude has the length it has at the origin. This is a
+    simplification that is good enough for a small area.
+
+    Args:
+        east_km: Distance east of the origin.
+        north_km: Distance north of the origin.
+
+    Returns:
+        (latitude, longitude) in degrees.
+    """
     latitude = ORIGIN_LATITUDE + north_km / KM_PER_DEGREE_LATITUDE
     longitude = ORIGIN_LONGITUDE + east_km / KM_PER_DEGREE_LONGITUDE
     return (latitude, longitude)
@@ -45,7 +72,19 @@ def make_stations(
     spacing_km: float = 10.0,
     max_shift_km: float = 2.0,
 ) -> list[Station]:
-    """Return the stations of a grid, starting in the south-west corner."""
+    """Create a network of stations on a grid with small random shifts.
+
+    Args:
+        count: Number of stations.
+        seed: The same seed gives the same network.
+        columns: Number of stations in one row.
+        spacing_km: Distance between neighbouring places in the grid.
+        max_shift_km: Largest random shift to the east or west, and to the
+            north or south.
+
+    Returns:
+        The stations, starting in the south-west corner.
+    """
     stations = []
     generator = random.Random(f"{seed}-stations")
     for number in range(1, count + 1):
@@ -60,6 +99,25 @@ def make_stations(
 
 @dataclass(frozen=True)
 class SimulatedStorm:
+    """A storm that really happens in the simulation.
+
+    It moves in a straight line. Its radius stays the same, and its strength
+    follows a life cycle: growing, staying, weakening. By default it has full
+    strength from minute 0 onwards.
+
+    Attributes:
+        start_east_km: Centre of the storm when it forms, east of the origin.
+        start_north_km: Centre of the storm when it forms, north of the origin.
+        speed_east_kmh: Positive moves east, negative moves west.
+        speed_north_kmh: Positive moves north, negative moves south.
+        radius_km: How far its wind reaches.
+        peak_gusts_kmh: Gusts at the centre at full strength.
+        start_minute: Minute of the simulation at which the storm forms.
+        grow_minutes: Time to reach full strength.
+        stay_minutes: Time at full strength.
+        weaken_minutes: Time to disappear.
+    """
+
     start_east_km: float
     start_north_km: float
     speed_east_kmh: float
@@ -73,7 +131,15 @@ class SimulatedStorm:
 
 
 def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]:
-    """Return (east_km, north_km) of the storm centre after some minutes."""
+    """Return where the centre of a storm is.
+
+    Args:
+        storm: The simulated storm.
+        minutes: Minutes since the simulation started.
+
+    Returns:
+        (east_km, north_km). Before the storm forms, the result has no meaning.
+    """
     age = minutes - storm.start_minute
     east_km = storm.start_east_km + storm.speed_east_kmh * age / 60
     north_km = storm.start_north_km + storm.speed_north_kmh * age / 60
@@ -83,14 +149,34 @@ def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]
 def distance_km(
     from_east_km: float, from_north_km: float, to_east_km: float, to_north_km: float
 ) -> float:
-    """Return the direct distance between two points."""
+    """Return the direct distance between two points.
+
+    Args:
+        from_east_km: First point, east of the origin.
+        from_north_km: First point, north of the origin.
+        to_east_km: Second point, east of the origin.
+        to_north_km: Second point, north of the origin.
+
+    Returns:
+        The distance in km.
+    """
     east_difference = from_east_km - to_east_km
     north_difference = from_north_km - to_north_km
     return math.sqrt(east_difference**2 + north_difference**2)
 
 
 def gusts_at_distance(storm: SimulatedStorm, distance: float) -> float:
-    """Return the gusts at a distance in km from the storm centre."""
+    """Return the gusts at a distance from a storm at full strength.
+
+    The gusts get weaker evenly from the centre to the edge of the radius.
+
+    Args:
+        storm: The simulated storm.
+        distance: Distance from the centre of the storm in km.
+
+    Returns:
+        The gusts in km/h. From the radius outwards, this is the calm background.
+    """
     if distance >= storm.radius_km:
         return BACKGROUND_GUSTS_KMH
     share = 1 - distance / storm.radius_km
@@ -100,7 +186,21 @@ def gusts_at_distance(storm: SimulatedStorm, distance: float) -> float:
 def gusts_at(
     storm: SimulatedStorm, east_km: float, north_km: float, minutes: float
 ) -> float:
-    """Return the gusts at a place, some minutes after the start."""
+    """Return the gusts at a place and time.
+
+    The gusts depend on how far the place is from the storm's centre and on how
+    strong the storm is at that moment.
+
+    Args:
+        storm: The simulated storm.
+        east_km: Position of the place, east of the origin.
+        north_km: Position of the place, north of the origin.
+        minutes: Minutes since the simulation started.
+
+    Returns:
+        The gusts in km/h. Where the storm has no effect, this is the calm
+        background.
+    """
     centre_east, centre_north = storm_position(storm, minutes)
     distance = distance_km(centre_east, centre_north, east_km, north_km)
     full_gusts = gusts_at_distance(storm, distance)
@@ -109,7 +209,17 @@ def gusts_at(
 
 
 def to_km(latitude: float, longitude: float) -> tuple[float, float]:
-    """Return (east_km, north_km) of a point, measured from the origin."""
+    """Turn coordinates into kilometres from the origin.
+
+    This is the reverse of to_coordinates().
+
+    Args:
+        latitude: Latitude in degrees.
+        longitude: Longitude in degrees.
+
+    Returns:
+        (east_km, north_km).
+    """
     east_km = (longitude - ORIGIN_LONGITUDE) * KM_PER_DEGREE_LONGITUDE
     north_km = (latitude - ORIGIN_LATITUDE) * KM_PER_DEGREE_LATITUDE
     return (east_km, north_km)
@@ -118,7 +228,20 @@ def to_km(latitude: float, longitude: float) -> tuple[float, float]:
 def make_weather_event(
     station: Station, storm: SimulatedStorm, start_time: datetime, minutes: int
 ) -> WeatherEvent:
-    """Return what a station measures some minutes after the start."""
+    """Return what one station measures at one minute.
+
+    Wind speed is a fixed share of the gusts, and it rains where the gusts reach
+    the limit. Gusts and wind speed are rounded to one decimal.
+
+    Args:
+        station: The measuring station.
+        storm: The simulated storm.
+        start_time: Start of the simulation, with a time zone.
+        minutes: Minutes between the start and this measurement.
+
+    Returns:
+        The event of this station at this time.
+    """
     east_km, north_km = to_km(station.latitude, station.longitude)
     gusts = round(gusts_at(storm, east_km, north_km, minutes), 1)
     wind_speed = round(WIND_SPEED_SHARE * gusts, 1)
@@ -134,14 +257,34 @@ def make_weather_event(
 def generate_events(
     stations: list[Station], storm: SimulatedStorm, start_time: datetime, minutes: int
 ) -> Iterator[WeatherEvent]:
-    """Yield one event per station and minute, minute by minute."""
+    """Produce the event stream of a simulation, one event at a time.
+
+    All stations report for one minute before the next minute starts.
+
+    Args:
+        stations: The station network.
+        storm: The simulated storm.
+        start_time: Start of the simulation, with a time zone.
+        minutes: How many minutes to simulate.
+
+    Yields:
+        One event per station and minute.
+    """
     for minute in range(minutes):
         for station in stations:
             yield make_weather_event(station, storm, start_time, minute)
 
 
 def strength_at(storm: SimulatedStorm, minutes: float) -> float:
-    """Return how strong the storm is, from 0 (no storm) to 1 (full strength)."""
+    """Return how strong a storm is at a given time.
+
+    Args:
+        storm: The simulated storm.
+        minutes: Minutes since the simulation started.
+
+    Returns:
+        A number from 0 (no storm) to 1 (full strength).
+    """
     age = minutes - storm.start_minute
     grown = storm.grow_minutes
     weakening = grown + storm.stay_minutes
