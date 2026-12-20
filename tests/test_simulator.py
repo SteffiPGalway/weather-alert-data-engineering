@@ -13,6 +13,7 @@ from stormtracker.simulator import (
     make_stations,
     make_weather_event,
     storm_position,
+    strength_at,
     to_coordinates,
     to_km,
 )
@@ -145,3 +146,23 @@ def test_generate_events():
     for event in events:
         assert invalid_reasons(event) == []
     assert events == list(generate_events(stations, storm, start, minutes=2))
+
+
+def test_strength_at():
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert strength_at(storm, 0) == 0  # not formed yet
+    assert strength_at(storm, 20) == 0.5  # half grown
+    assert strength_at(storm, 45) == 1  # fully grown
+    assert strength_at(storm, 70) == 0.5  # half weakened
+    assert strength_at(storm, 80) == 0  # gone

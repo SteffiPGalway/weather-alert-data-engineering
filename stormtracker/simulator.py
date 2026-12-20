@@ -66,6 +66,10 @@ class SimulatedStorm:
     speed_north_kmh: float
     radius_km: float
     peak_gusts_kmh: float
+    start_minute: float = 0
+    grow_minutes: float = 0
+    stay_minutes: float = math.inf
+    weaken_minutes: float = 0
 
 
 def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]:
@@ -131,3 +135,18 @@ def generate_events(
     for minute in range(minutes):
         for station in stations:
             yield make_weather_event(station, storm, start_time, minute)
+
+
+def strength_at(storm: SimulatedStorm, minutes: float) -> float:
+    """Return how strong the storm is, from 0 (no storm) to 1 (full strength)."""
+    age = minutes - storm.start_minute
+    grown = storm.grow_minutes
+    weakening = grown + storm.stay_minutes
+    end = weakening + storm.weaken_minutes
+    if age < 0 or age >= end:
+        return 0.0
+    if age < grown:
+        return age / grown
+    if age <= weakening:
+        return 1.0
+    return (end - age) / storm.weaken_minutes
