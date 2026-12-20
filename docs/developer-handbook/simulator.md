@@ -25,14 +25,19 @@ the engine later detects from the measurements.
 
 | Field | Meaning |
 |---|---|
-| `start_east_km`, `start_north_km` | centre of the storm at the start |
+| `start_east_km`, `start_north_km` | centre of the storm when it forms |
 | `speed_east_kmh` | positive: west to east, negative: east to west |
 | `speed_north_kmh` | positive: south to north, negative: north to south |
 | `radius_km` | how far its wind reaches |
-| `peak_gusts_kmh` | gusts at the centre |
+| `peak_gusts_kmh` | gusts at the centre at full strength |
+| `start_minute` | minute at which the storm forms (default 0) |
+| `grow_minutes` | time to reach full strength (default 0) |
+| `stay_minutes` | time at full strength (default: forever) |
+| `weaken_minutes` | time to disappear (default 0) |
 
 Places are in kilometres east and north of the grid's starting point. The storm
-moves in a straight line at a constant speed and keeps its size and strength.
+moves in a straight line at a constant speed. Its radius stays the same, and its
+strength changes over its life.
 
 ### Step by step
 
@@ -45,11 +50,12 @@ moves in a straight line at a constant speed and keeps its size and strength.
 
 ### 1. Position
 
-Position = start + speed x time. The speed is per hour, so minutes are divided
-by 60:
+Position = start + speed x time. The time is the storm's **age**, counted from the
+moment it forms. The speed is per hour, so minutes are divided by 60:
 
-    east_km  = start_east_km  + speed_east_kmh  * minutes / 60
-    north_km = start_north_km + speed_north_kmh * minutes / 60
+    age      = minutes - start_minute
+    east_km  = start_east_km  + speed_east_kmh  * age / 60
+    north_km = start_north_km + speed_north_kmh * age / 60
 
 At 60 km/h, a storm moves 1 km per minute.
 
@@ -89,6 +95,27 @@ less than the radius.
 | 0 | 0 km | 10 km | 78.3 |
 | 10 | 10 km | 0 km | 110 |
 | 60 | 60 km | 50 km | 15 |
+
+## Storm life cycle (built)
+
+`strength_at(storm, minutes)` says how strong the storm is, from 0 (no storm) to
+1 (full strength). Example: `start_minute=10`, `grow_minutes=20`,
+`stay_minutes=30`, `weaken_minutes=20`.
+
+| Minute | Phase | Strength | Gusts at the centre (peak 110) |
+|---|---|---|---|
+| 0 | not formed yet | 0 | 15 |
+| 20 | growing | 0.5 | 62.5 |
+| 45 | fully grown | 1 | 110 |
+| 70 | weakening | 0.5 | 62.5 |
+| 80 | gone | 0 | 15 |
+
+The strength scales the storm's extra wind above the background:
+
+    gusts = 15 + (gusts at full strength - 15) * strength
+
+With a radius of 30 km, the area with 75 km/h or more grows and shrinks with the
+strength, although the radius stays the same.
 
 ## Event stream (built)
 

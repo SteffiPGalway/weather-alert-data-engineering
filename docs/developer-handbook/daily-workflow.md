@@ -68,6 +68,20 @@ Save your files first (`Cmd+S`): pytest only sees what is saved.
 
 ## Code style
 
+Docstrings follow the Google style:
+
+```python
+def example(distance: float) -> float:
+    """Say in one sentence what the function does.
+
+    Args:
+        distance: What it means, including the unit.
+
+    Returns:
+        What comes out, including special cases.
+    """
+```
+
 The Ruff extension in VS Code formats Python files and sorts imports on save.
 Its messages are switched off. User settings (`settings.json`):
 
