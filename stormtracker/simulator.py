@@ -283,8 +283,10 @@ def generate_events(
     count = 0
     for minute in range(minutes):
         for station in stations:
-            yield make_weather_event(station, storm, start_time, minute)
-            count = count + 1
+            event = make_weather_event(station, storm, start_time, minute)
+            logger.debug("%s", event)
+            yield event
+            count += 1
     logger.info("Simulation finished: %s events", count)
 
 

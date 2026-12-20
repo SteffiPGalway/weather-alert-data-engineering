@@ -232,3 +232,18 @@ def test_generate_events_logs_start_and_end(caplog):
 
     assert "Simulation started: 3 stations, 2 minutes" in caplog.text
     assert "Simulation finished: 6 events" in caplog.text
+
+
+def test_events_are_logged_only_at_debug_level(caplog):
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    caplog.set_level(logging.INFO)
+    list(generate_events(stations, storm, start, minutes=2))
+    assert "WeatherEvent(" not in caplog.text
+
+    caplog.clear()
+    caplog.set_level(logging.DEBUG)
+    list(generate_events(stations, storm, start, minutes=2))
+    assert caplog.text.count("WeatherEvent(") == 6
