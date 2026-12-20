@@ -185,3 +185,10 @@ def test_gusts_follow_the_life_cycle():
     assert gusts_at(storm, 0, 0, minutes=20) == 62.5  # half grown
     assert gusts_at(storm, 0, 0, minutes=45) == 110  # fully grown
     assert gusts_at(storm, 0, 0, minutes=80) == 15  # gone
+
+
+def test_storm_starts_moving_when_it_forms():
+    storm = SimulatedStorm(0, 0, 60, 0, 30, 110, start_minute=30)
+    assert storm_position(storm, 30) == (0, 0)  # forms at its start point
+    assert storm_position(storm, 90) == (60, 0)  # one hour old
+    assert gusts_at(storm, 0, 0, minutes=30) == 110

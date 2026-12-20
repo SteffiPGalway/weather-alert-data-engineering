@@ -74,8 +74,9 @@ class SimulatedStorm:
 
 def storm_position(storm: SimulatedStorm, minutes: float) -> tuple[float, float]:
     """Return (east_km, north_km) of the storm centre after some minutes."""
-    east_km = storm.start_east_km + storm.speed_east_kmh * minutes / 60
-    north_km = storm.start_north_km + storm.speed_north_kmh * minutes / 60
+    age = minutes - storm.start_minute
+    east_km = storm.start_east_km + storm.speed_east_kmh * age / 60
+    north_km = storm.start_north_km + storm.speed_north_kmh * age / 60
     return (east_km, north_km)
 
 
