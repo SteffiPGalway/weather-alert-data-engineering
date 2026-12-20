@@ -1,5 +1,6 @@
 import math
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -121,3 +122,12 @@ def make_weather_event(
     return WeatherEvent(
         station.station_id, event_time, wind_speed, gusts, precipitation
     )
+
+
+def generate_events(
+    stations: list[Station], storm: SimulatedStorm, start_time: datetime, minutes: int
+) -> Iterator[WeatherEvent]:
+    """Yield one event per station and minute, minute by minute."""
+    for minute in range(minutes):
+        for station in stations:
+            yield make_weather_event(station, storm, start_time, minute)

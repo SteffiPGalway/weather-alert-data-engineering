@@ -5,6 +5,7 @@ from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
     SimulatedStorm,
     distance_km,
+    generate_events,
     grid_position,
     gusts_at,
     gusts_at_distance,
@@ -128,3 +129,19 @@ def test_make_weather_event():
     one_hour_on = start + timedelta(minutes=60)
     assert later == WeatherEvent("ST-0001", one_hour_on, 10.5, 15.0, 0.0)
     assert invalid_reasons(later) == []
+
+
+def test_generate_events():
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    events = list(generate_events(stations, storm, start, minutes=2))
+
+    ids = [event.station_id for event in events]
+    assert ids == ["ST-0001", "ST-0002", "ST-0003"] * 2
+    assert events[0].event_time == start
+    assert events[3].event_time == start + timedelta(minutes=1)
+    for event in events:
+        assert invalid_reasons(event) == []
+    assert events == list(generate_events(stations, storm, start, minutes=2))
