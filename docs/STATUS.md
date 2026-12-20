@@ -1,12 +1,12 @@
 # Project Status
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 ## Where we are
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 3, the event stream.
+**Next step:** M2 task 4, the storm life cycle.
 
 ## Done
 
@@ -16,8 +16,9 @@ Last updated: 2026-12-19
 - Processing contracts: four functions in `stormtracker/validation.py`, with 17 tests in `tests/test_validation.py`.
 - Outputs: `StormCell` and `AlertChange` in `stormtracker/storms.py`.
 - Reference scenarios: `tests/moving_storm.py` and `tests/two_storms.py`, each with tests that check the scenario for mistakes. `tests/test_scenarios.py` checks the alert changes, alert IDs, and station groups of both. There are 30 tests for the M1 code and scenarios.
-- Station network: `make_stations()` in `stormtracker/simulator.py`, tested in `tests/test_simulator.py`. There are 11 tests for the simulator so far.
-- Moving storm: `SimulatedStorm` and `gusts_at()` in `stormtracker/simulator.py` give the gusts at any place and time. There are 41 tests in total.
+- Station network: `make_stations()` in `stormtracker/simulator.py`, tested in `tests/test_simulator.py`.
+- Moving storm: `SimulatedStorm` and `gusts_at()` in `stormtracker/simulator.py` give the gusts at any place and time.
+- Event stream: `generate_events()` yields one `WeatherEvent` per station and minute. There are 44 tests in total.
 
 ## M1 tasks
 
@@ -32,7 +33,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 
 1. **Station network** (done): any number of stations from a config and a seed
 2. **One moving storm** (done): gusts for any place and time
-3. **Event stream**: measurements every minute, one event at a time
+3. **Event stream** (done): measurements every minute, one event at a time
 4. **Storm life cycle**: storms form, grow, weaken, and dissipate
 5. **Several storms**: storms merge and split
 6. **Sensor faults**: missing and invalid measurements
@@ -62,6 +63,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - `SimulatedStorm` is what really happens in the simulation. `StormCell` is what the engine detects from the measurements.
 - Simulated storms are described in kilometres east and north of the grid's starting point, with a speed to the east and to the north.
 - Gusts get weaker evenly from the storm's centre to its radius. Outside there is a background of 15 km/h.
+- Simulated wind speed is 70% of the gusts. Precipitation is 0.2 mm per minute where gusts are 75 km/h or more, otherwise 0.0. Gusts and wind speed are rounded to one decimal.
+- Simulated values have no random variation yet.
+- `Station` keeps only latitude and longitude. The simulator converts them back to kilometres with `to_km()`.
 
 Event fields:
 
@@ -193,6 +197,7 @@ A scenario has stations, measurements, and the storm cells and alert changes the
 
 ## Keep in mind
 
+- A weak storm can pass between stations unnoticed. With a radius of 30 km, a station measures 75 km/h or more only within 2 km of the centre of a storm with 80 km/h peak gusts, and within 11 km for 110 km/h.
 - M6 requires byte-identical alert logs, so IDs and times in the results must come from the events, never from the current time or random values.
 - The prototype's humidity, pressure, and precipitation values are placeholders. See "Known defects" in `CLAUDE.md`.
 

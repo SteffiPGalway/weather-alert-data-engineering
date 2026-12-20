@@ -26,7 +26,7 @@ The stream processing engine is being built in `stormtracker/`, separately from 
 - The event model for weather stations and measurements
 - Rules for invalid, unknown-station, duplicate, and late events
 - The definitions of storm cells and alert changes
-- The first part of the weather simulator: a reproducible network of stations and a moving storm
+- The first part of the weather simulator: a reproducible network of stations, a moving storm, and a stream of weather events
 
  `tests/` contains the tests and two reference scenarios with expected results. The engine does not process events yet. See `docs/STATUS.md` for the current status and `docs/ROADMAP.md` for the milestones.
 

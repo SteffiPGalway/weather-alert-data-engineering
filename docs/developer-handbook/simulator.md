@@ -90,7 +90,7 @@ less than the radius.
 | 10 | 10 km | 0 km | 110 |
 | 60 | 60 km | 50 km | 15 |
 
-## Event stream (being built, M2 task 3)
+## Event stream (built)
 
 For every minute and every station, the simulator produces one `WeatherEvent`.
 
@@ -141,3 +141,40 @@ There is no random variation yet, so expected values can be calculated by hand.
 
 A `Station` has latitude and longitude, but `gusts_at()` needs kilometres.
 `to_km()` converts them back. It is the reverse of `to_coordinates()`.
+
+### Functions
+
+| Function | What it does |
+|---|---|
+| `make_weather_event(station, storm, start_time, minutes)` | one event: what one station measures at one minute |
+| `generate_events(stations, storm, start_time, minutes)` | all events, minute by minute, one at a time (`yield`) |
+
+### Try it
+
+Save this as `try_simulator.py` outside the repository, and run it from the
+repository root with `PYTHONPATH=. python ~/try_simulator.py`:
+
+```python
+from datetime import datetime, timezone
+
+from stormtracker.simulator import SimulatedStorm, generate_events, make_stations
+
+stations = make_stations(count=3, seed=42, columns=3)
+storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+
+for event in generate_events(stations, storm, start, minutes=31):
+    if event.event_time.minute % 10 == 0:
+        print(event.event_time.strftime("%H:%M"), event.station_id, event.wind_gusts_kmh)
+```
+
+The output shows the storm moving from west to east:
+
+| Time | `ST-0001` | `ST-0002` | `ST-0003` |
+|---|---|---|---|
+| 10:00 | **105.3** | **75.2** | 50.6 |
+| 10:10 | 74.1 | **105.4** | **82.3** |
+| 10:20 | 42.4 | **81.1** | **105.8** |
+| 10:30 | 15.0 | 49.5 | 74.3 |
+
+Bold values are 75 km/h or more.
