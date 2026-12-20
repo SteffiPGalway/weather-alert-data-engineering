@@ -1,5 +1,7 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
-from stormtracker.events import Station
+from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
     SimulatedStorm,
     distance_km,
@@ -8,10 +10,12 @@ from stormtracker.simulator import (
     gusts_at_distance,
     make_station_id,
     make_stations,
+    make_weather_event,
     storm_position,
     to_coordinates,
     to_km,
 )
+from stormtracker.validation import invalid_reasons
 
 
 def test_station_id():
@@ -108,3 +112,19 @@ def test_to_km():
     east_km, north_km = to_km(latitude, longitude)
     assert east_km == pytest.approx(30)
     assert north_km == pytest.approx(20)
+
+
+def test_make_weather_event():
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    station = Station("ST-0001", 47.38, 8.54)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    # The storm is right on the station.
+    event = make_weather_event(station, storm, start, minutes=0)
+    assert event == WeatherEvent("ST-0001", start, 77.0, 110.0, 0.2)
+
+    # One hour later the storm is far away.
+    later = make_weather_event(station, storm, start, minutes=60)
+    one_hour_on = start + timedelta(minutes=60)
+    assert later == WeatherEvent("ST-0001", one_hour_on, 10.5, 15.0, 0.0)
+    assert invalid_reasons(later) == []
