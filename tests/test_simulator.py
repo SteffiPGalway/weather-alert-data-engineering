@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
-    RAIN_LIMIT_KMH,
+    STORM_LIMIT_KMH,
     SimulatedStorm,
     distance_km,
     generate_events,
@@ -213,7 +213,7 @@ def test_storm_appears_and_disappears():
 
     stormy_times = set()
     for event in generate_events(stations, storm, start, minutes=91):
-        if event.wind_gusts_kmh >= RAIN_LIMIT_KMH:
+        if event.wind_gusts_kmh >= STORM_LIMIT_KMH:
             stormy_times.add(event.event_time)
 
     assert start not in stormy_times

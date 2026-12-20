@@ -20,7 +20,7 @@ KM_PER_DEGREE_LONGITUDE = KM_PER_DEGREE_LATITUDE * math.cos(
     math.radians(ORIGIN_LATITUDE)
 )
 WIND_SPEED_SHARE = 0.7
-RAIN_LIMIT_KMH = 75.0
+STORM_LIMIT_KMH = 75.0
 RAIN_PER_MINUTE_MM = 0.2
 
 
@@ -246,7 +246,7 @@ def make_weather_event(
     gusts = round(gusts_at(storm, east_km, north_km, minutes), 1)
     wind_speed = round(WIND_SPEED_SHARE * gusts, 1)
     precipitation = 0.0
-    if gusts >= RAIN_LIMIT_KMH:
+    if gusts >= STORM_LIMIT_KMH:
         precipitation = RAIN_PER_MINUTE_MM
     event_time = start_time + timedelta(minutes=minutes)
     return WeatherEvent(
