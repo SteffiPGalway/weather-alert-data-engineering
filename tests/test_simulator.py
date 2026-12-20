@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
+    RAIN_LIMIT_KMH,
     SimulatedStorm,
     distance_km,
     generate_events,
@@ -192,3 +193,29 @@ def test_storm_starts_moving_when_it_forms():
     assert storm_position(storm, 30) == (0, 0)  # forms at its start point
     assert storm_position(storm, 90) == (60, 0)  # one hour old
     assert gusts_at(storm, 0, 0, minutes=30) == 110
+
+
+def test_storm_appears_and_disappears():
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )  # forms at minute 10 and is gone at minute 80
+
+    stormy_times = set()
+    for event in generate_events(stations, storm, start, minutes=91):
+        if event.wind_gusts_kmh >= RAIN_LIMIT_KMH:
+            stormy_times.add(event.event_time)
+
+    assert start not in stormy_times
+    assert start + timedelta(minutes=90) not in stormy_times
+    assert len(stormy_times) > 0
