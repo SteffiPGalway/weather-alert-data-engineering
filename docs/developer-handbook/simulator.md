@@ -89,3 +89,55 @@ less than the radius.
 | 0 | 0 km | 10 km | 78.3 |
 | 10 | 10 km | 0 km | 110 |
 | 60 | 60 km | 50 km | 15 |
+
+## Event stream (being built, M2 task 3)
+
+For every minute and every station, the simulator produces one `WeatherEvent`.
+
+### Time series and stream
+
+A **time series** belongs to one station: its measurements over time. This is like
+one metric of one system over time, for example a buffer metric of one SAP system.
+
+|  | minute 0 | minute 1 | minute 2 |
+|---|---|---|---|
+| `ST-0001` | event | event | event |
+| `ST-0002` | event | event | event |
+| `ST-0003` | event | event | event |
+
+Each row is a time series. The **event stream** reads the table column by column:
+all stations at minute 0, then all stations at minute 1.
+
+### When is the task done?
+
+**Two runs give identical events.** Running the simulator twice with the same
+settings must produce exactly the same stations, times, and values.
+
+**Every event passes `invalid_reasons()`.** This function from
+`stormtracker/validation.py` returns a list of problems. An event passes when the
+list is empty.
+
+| Event | `invalid_reasons()` returns |
+|---|---|
+| gusts 110, wind speed 77 | `[]`, so it passes |
+| gusts 50, wind speed 60 | `["wind gusts are lower than wind speed"]` |
+
+The clean simulator must not produce broken data by accident. Invalid values are
+added on purpose in task 6.
+
+### Values of an event
+
+These are simple made-up rules to test the engine, not real meteorology.
+
+| Measurement | Rule |
+|---|---|
+| gusts | from `gusts_at()`, rounded to one decimal |
+| wind speed | 70% of the gusts, rounded to one decimal |
+| precipitation | 0.2 mm per minute where gusts are 75 or more, otherwise 0.0 |
+
+There is no random variation yet, so expected values can be calculated by hand.
+
+### Positions
+
+A `Station` has latitude and longitude, but `gusts_at()` needs kilometres.
+`to_km()` converts them back. It is the reverse of `to_coordinates()`.
