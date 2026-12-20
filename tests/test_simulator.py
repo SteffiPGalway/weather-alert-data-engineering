@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
+    RAIN_LIMIT_KMH,
     SimulatedStorm,
     distance_km,
     generate_events,
@@ -13,6 +14,7 @@ from stormtracker.simulator import (
     make_stations,
     make_weather_event,
     storm_position,
+    strength_at,
     to_coordinates,
     to_km,
 )
@@ -145,3 +147,75 @@ def test_generate_events():
     for event in events:
         assert invalid_reasons(event) == []
     assert events == list(generate_events(stations, storm, start, minutes=2))
+
+
+def test_strength_at():
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert strength_at(storm, 0) == 0  # not formed yet
+    assert strength_at(storm, 20) == 0.5  # half grown
+    assert strength_at(storm, 45) == 1  # fully grown
+    assert strength_at(storm, 70) == 0.5  # half weakened
+    assert strength_at(storm, 80) == 0  # gone
+
+
+def test_gusts_follow_the_life_cycle():
+    storm = SimulatedStorm(
+        0,
+        0,
+        0,
+        0,
+        30,
+        110,  # this storm doesn't move
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert gusts_at(storm, 0, 0, minutes=0) == 15  # not formed yet
+    assert gusts_at(storm, 0, 0, minutes=20) == 62.5  # half grown
+    assert gusts_at(storm, 0, 0, minutes=45) == 110  # fully grown
+    assert gusts_at(storm, 0, 0, minutes=80) == 15  # gone
+
+
+def test_storm_starts_moving_when_it_forms():
+    storm = SimulatedStorm(0, 0, 60, 0, 30, 110, start_minute=30)
+    assert storm_position(storm, 30) == (0, 0)  # forms at its start point
+    assert storm_position(storm, 90) == (60, 0)  # one hour old
+    assert gusts_at(storm, 0, 0, minutes=30) == 110
+
+
+def test_storm_appears_and_disappears():
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )  # forms at minute 10 and is gone at minute 80
+
+    stormy_times = set()
+    for event in generate_events(stations, storm, start, minutes=91):
+        if event.wind_gusts_kmh >= RAIN_LIMIT_KMH:
+            stormy_times.add(event.event_time)
+
+    assert start not in stormy_times
+    assert start + timedelta(minutes=90) not in stormy_times
+    assert len(stormy_times) > 0

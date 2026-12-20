@@ -6,7 +6,7 @@ Last updated: 2026-12-20
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 4, the storm life cycle.
+**Next step:** add logging to the simulator (a small task of its own), then M2 task 5, several storms.
 
 ## Done
 
@@ -18,7 +18,8 @@ Last updated: 2026-12-20
 - Reference scenarios: `tests/moving_storm.py` and `tests/two_storms.py`, each with tests that check the scenario for mistakes. `tests/test_scenarios.py` checks the alert changes, alert IDs, and station groups of both. There are 30 tests for the M1 code and scenarios.
 - Station network: `make_stations()` in `stormtracker/simulator.py`, tested in `tests/test_simulator.py`.
 - Moving storm: `SimulatedStorm` and `gusts_at()` in `stormtracker/simulator.py` give the gusts at any place and time.
-- Event stream: `generate_events()` yields one `WeatherEvent` per station and minute. There are 44 tests in total.
+- Event stream: `generate_events()` yields one `WeatherEvent` per station and minute.
+- Storm life cycle: a storm forms, grows, stays, and weakens (`strength_at()`). There are 48 tests in total.
 
 ## M1 tasks
 
@@ -34,7 +35,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 1. **Station network** (done): any number of stations from a config and a seed
 2. **One moving storm** (done): gusts for any place and time
 3. **Event stream** (done): measurements every minute, one event at a time
-4. **Storm life cycle**: storms form, grow, weaken, and dissipate
+4. **Storm life cycle** (done): storms form, grow, weaken, and dissipate
 5. **Several storms**: storms merge and split
 6. **Sensor faults**: missing and invalid measurements
 7. **Delivery faults**: duplicates, late and out-of-order events
@@ -65,6 +66,10 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Gusts get weaker evenly from the storm's centre to its radius. Outside there is a background of 15 km/h.
 - Simulated wind speed is 70% of the gusts. Precipitation is 0.2 mm per minute where gusts are 75 km/h or more, otherwise 0.0. Gusts and wind speed are rounded to one decimal.
 - Simulated values have no random variation yet.
+- Over a storm's life, only its strength changes. The radius stays the same.
+- A storm's start position is where it forms. It starts moving at that moment.
+- Docstrings follow the Google style (`Args`, `Returns`, `Yields`, `Attributes`).
+- Logging uses Python's levels. `INFO`: start and end of a run, settings, number of events, storms forming and disappearing. `DEBUG`: every event, switched on only to investigate, because a full day is about 300 MB.
 - `Station` keeps only latitude and longitude. The simulator converts them back to kilometres with `to_km()`.
 
 Event fields:
