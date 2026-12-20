@@ -8,6 +8,9 @@ ORIGIN_LATITUDE = 47.38
 ORIGIN_LONGITUDE = 8.54
 KM_PER_DEGREE_LATITUDE = 111.0
 BACKGROUND_GUSTS_KMH = 15.0
+KM_PER_DEGREE_LONGITUDE = KM_PER_DEGREE_LATITUDE * math.cos(
+    math.radians(ORIGIN_LATITUDE)
+)
 
 
 def make_station_id(number: int) -> str:
@@ -25,11 +28,8 @@ def grid_position(number: int, columns: int) -> tuple[int, int]:
 
 def to_coordinates(east_km: float, north_km: float) -> tuple[float, float]:
     """Return (latitude, longitude) of a point east and north of the origin."""
-    km_per_degree_longitude = KM_PER_DEGREE_LATITUDE * math.cos(
-        math.radians(ORIGIN_LATITUDE)
-    )
     latitude = ORIGIN_LATITUDE + north_km / KM_PER_DEGREE_LATITUDE
-    longitude = ORIGIN_LONGITUDE + east_km / km_per_degree_longitude
+    longitude = ORIGIN_LONGITUDE + east_km / KM_PER_DEGREE_LONGITUDE
     return (latitude, longitude)
 
 
@@ -94,3 +94,10 @@ def gusts_at(
     centre_east, centre_north = storm_position(storm, minutes)
     distance = distance_km(centre_east, centre_north, east_km, north_km)
     return gusts_at_distance(storm, distance)
+
+
+def to_km(latitude: float, longitude: float) -> tuple[float, float]:
+    """Return (east_km, north_km) of a point, measured from the origin."""
+    east_km = (longitude - ORIGIN_LONGITUDE) * KM_PER_DEGREE_LONGITUDE
+    north_km = (latitude - ORIGIN_LATITUDE) * KM_PER_DEGREE_LATITUDE
+    return (east_km, north_km)

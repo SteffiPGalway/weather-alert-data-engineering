@@ -1,5 +1,4 @@
 import pytest
-
 from stormtracker.events import Station
 from stormtracker.simulator import (
     SimulatedStorm,
@@ -11,6 +10,7 @@ from stormtracker.simulator import (
     make_stations,
     storm_position,
     to_coordinates,
+    to_km,
 )
 
 
@@ -100,3 +100,11 @@ def test_gusts_at():
     assert gusts_at(storm, 10, 0, minutes=60) == 15
     # A place 20 km north of the storm's path never gets a storm.
     assert gusts_at(storm, 10, 20, minutes=10) == pytest.approx(46.7, abs=0.1)
+
+
+def test_to_km():
+    assert to_km(47.38, 8.54) == (0, 0)
+    latitude, longitude = to_coordinates(east_km=30, north_km=20)
+    east_km, north_km = to_km(latitude, longitude)
+    assert east_km == pytest.approx(30)
+    assert north_km == pytest.approx(20)
