@@ -89,3 +89,92 @@ less than the radius.
 | 0 | 0 km | 10 km | 78.3 |
 | 10 | 10 km | 0 km | 110 |
 | 60 | 60 km | 50 km | 15 |
+
+## Event stream (built)
+
+For every minute and every station, the simulator produces one `WeatherEvent`.
+
+### Time series and stream
+
+A **time series** belongs to one station: its measurements over time. This is like
+one metric of one system over time, for example a buffer metric of one SAP system.
+
+|  | minute 0 | minute 1 | minute 2 |
+|---|---|---|---|
+| `ST-0001` | event | event | event |
+| `ST-0002` | event | event | event |
+| `ST-0003` | event | event | event |
+
+Each row is a time series. The **event stream** reads the table column by column:
+all stations at minute 0, then all stations at minute 1.
+
+### When is the task done?
+
+**Two runs give identical events.** Running the simulator twice with the same
+settings must produce exactly the same stations, times, and values.
+
+**Every event passes `invalid_reasons()`.** This function from
+`stormtracker/validation.py` returns a list of problems. An event passes when the
+list is empty.
+
+| Event | `invalid_reasons()` returns |
+|---|---|
+| gusts 110, wind speed 77 | `[]`, so it passes |
+| gusts 50, wind speed 60 | `["wind gusts are lower than wind speed"]` |
+
+The clean simulator must not produce broken data by accident. Invalid values are
+added on purpose in task 6.
+
+### Values of an event
+
+These are simple made-up rules to test the engine, not real meteorology.
+
+| Measurement | Rule |
+|---|---|
+| gusts | from `gusts_at()`, rounded to one decimal |
+| wind speed | 70% of the gusts, rounded to one decimal |
+| precipitation | 0.2 mm per minute where gusts are 75 or more, otherwise 0.0 |
+
+There is no random variation yet, so expected values can be calculated by hand.
+
+### Positions
+
+A `Station` has latitude and longitude, but `gusts_at()` needs kilometres.
+`to_km()` converts them back. It is the reverse of `to_coordinates()`.
+
+### Functions
+
+| Function | What it does |
+|---|---|
+| `make_weather_event(station, storm, start_time, minutes)` | one event: what one station measures at one minute |
+| `generate_events(stations, storm, start_time, minutes)` | all events, minute by minute, one at a time (`yield`) |
+
+### Try it
+
+Save this as `try_simulator.py` outside the repository, and run it from the
+repository root with `PYTHONPATH=. python ~/try_simulator.py`:
+
+```python
+from datetime import datetime, timezone
+
+from stormtracker.simulator import SimulatedStorm, generate_events, make_stations
+
+stations = make_stations(count=3, seed=42, columns=3)
+storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+
+for event in generate_events(stations, storm, start, minutes=31):
+    if event.event_time.minute % 10 == 0:
+        print(event.event_time.strftime("%H:%M"), event.station_id, event.wind_gusts_kmh)
+```
+
+The output shows the storm moving from west to east:
+
+| Time | `ST-0001` | `ST-0002` | `ST-0003` |
+|---|---|---|---|
+| 10:00 | **105.3** | **75.2** | 50.6 |
+| 10:10 | 74.1 | **105.4** | **82.3** |
+| 10:20 | 42.4 | **81.1** | **105.8** |
+| 10:30 | 15.0 | 49.5 | 74.3 |
+
+Bold values are 75 km/h or more.

@@ -1,13 +1,21 @@
 import math
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
-from stormtracker.events import Station
+from stormtracker.events import Station, WeatherEvent
 
 ORIGIN_LATITUDE = 47.38
 ORIGIN_LONGITUDE = 8.54
 KM_PER_DEGREE_LATITUDE = 111.0
 BACKGROUND_GUSTS_KMH = 15.0
+KM_PER_DEGREE_LONGITUDE = KM_PER_DEGREE_LATITUDE * math.cos(
+    math.radians(ORIGIN_LATITUDE)
+)
+WIND_SPEED_SHARE = 0.7
+RAIN_LIMIT_KMH = 75.0
+RAIN_PER_MINUTE_MM = 0.2
 
 
 def make_station_id(number: int) -> str:
@@ -25,11 +33,8 @@ def grid_position(number: int, columns: int) -> tuple[int, int]:
 
 def to_coordinates(east_km: float, north_km: float) -> tuple[float, float]:
     """Return (latitude, longitude) of a point east and north of the origin."""
-    km_per_degree_longitude = KM_PER_DEGREE_LATITUDE * math.cos(
-        math.radians(ORIGIN_LATITUDE)
-    )
     latitude = ORIGIN_LATITUDE + north_km / KM_PER_DEGREE_LATITUDE
-    longitude = ORIGIN_LONGITUDE + east_km / km_per_degree_longitude
+    longitude = ORIGIN_LONGITUDE + east_km / KM_PER_DEGREE_LONGITUDE
     return (latitude, longitude)
 
 
@@ -94,3 +99,35 @@ def gusts_at(
     centre_east, centre_north = storm_position(storm, minutes)
     distance = distance_km(centre_east, centre_north, east_km, north_km)
     return gusts_at_distance(storm, distance)
+
+
+def to_km(latitude: float, longitude: float) -> tuple[float, float]:
+    """Return (east_km, north_km) of a point, measured from the origin."""
+    east_km = (longitude - ORIGIN_LONGITUDE) * KM_PER_DEGREE_LONGITUDE
+    north_km = (latitude - ORIGIN_LATITUDE) * KM_PER_DEGREE_LATITUDE
+    return (east_km, north_km)
+
+
+def make_weather_event(
+    station: Station, storm: SimulatedStorm, start_time: datetime, minutes: int
+) -> WeatherEvent:
+    """Return what a station measures some minutes after the start."""
+    east_km, north_km = to_km(station.latitude, station.longitude)
+    gusts = round(gusts_at(storm, east_km, north_km, minutes), 1)
+    wind_speed = round(WIND_SPEED_SHARE * gusts, 1)
+    precipitation = 0.0
+    if gusts >= RAIN_LIMIT_KMH:
+        precipitation = RAIN_PER_MINUTE_MM
+    event_time = start_time + timedelta(minutes=minutes)
+    return WeatherEvent(
+        station.station_id, event_time, wind_speed, gusts, precipitation
+    )
+
+
+def generate_events(
+    stations: list[Station], storm: SimulatedStorm, start_time: datetime, minutes: int
+) -> Iterator[WeatherEvent]:
+    """Yield one event per station and minute, minute by minute."""
+    for minute in range(minutes):
+        for station in stations:
+            yield make_weather_event(station, storm, start_time, minute)

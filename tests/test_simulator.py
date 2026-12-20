@@ -1,17 +1,22 @@
-import pytest
+from datetime import datetime, timedelta, timezone
 
-from stormtracker.events import Station
+import pytest
+from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
     SimulatedStorm,
     distance_km,
+    generate_events,
     grid_position,
     gusts_at,
     gusts_at_distance,
     make_station_id,
     make_stations,
+    make_weather_event,
     storm_position,
     to_coordinates,
+    to_km,
 )
+from stormtracker.validation import invalid_reasons
 
 
 def test_station_id():
@@ -100,3 +105,43 @@ def test_gusts_at():
     assert gusts_at(storm, 10, 0, minutes=60) == 15
     # A place 20 km north of the storm's path never gets a storm.
     assert gusts_at(storm, 10, 20, minutes=10) == pytest.approx(46.7, abs=0.1)
+
+
+def test_to_km():
+    assert to_km(47.38, 8.54) == (0, 0)
+    latitude, longitude = to_coordinates(east_km=30, north_km=20)
+    east_km, north_km = to_km(latitude, longitude)
+    assert east_km == pytest.approx(30)
+    assert north_km == pytest.approx(20)
+
+
+def test_make_weather_event():
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    station = Station("ST-0001", 47.38, 8.54)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    # The storm is right on the station.
+    event = make_weather_event(station, storm, start, minutes=0)
+    assert event == WeatherEvent("ST-0001", start, 77.0, 110.0, 0.2)
+
+    # One hour later the storm is far away.
+    later = make_weather_event(station, storm, start, minutes=60)
+    one_hour_on = start + timedelta(minutes=60)
+    assert later == WeatherEvent("ST-0001", one_hour_on, 10.5, 15.0, 0.0)
+    assert invalid_reasons(later) == []
+
+
+def test_generate_events():
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    events = list(generate_events(stations, storm, start, minutes=2))
+
+    ids = [event.station_id for event in events]
+    assert ids == ["ST-0001", "ST-0002", "ST-0003"] * 2
+    assert events[0].event_time == start
+    assert events[3].event_time == start + timedelta(minutes=1)
+    for event in events:
+        assert invalid_reasons(event) == []
+    assert events == list(generate_events(stations, storm, start, minutes=2))
