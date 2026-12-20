@@ -102,7 +102,9 @@ def gusts_at(
     """Return the gusts at a place, some minutes after the start."""
     centre_east, centre_north = storm_position(storm, minutes)
     distance = distance_km(centre_east, centre_north, east_km, north_km)
-    return gusts_at_distance(storm, distance)
+    full_gusts = gusts_at_distance(storm, distance)
+    extra = full_gusts - BACKGROUND_GUSTS_KMH
+    return BACKGROUND_GUSTS_KMH + (extra * strength_at(storm, minutes))
 
 
 def to_km(latitude: float, longitude: float) -> tuple[float, float]:

@@ -166,3 +166,22 @@ def test_strength_at():
     assert strength_at(storm, 45) == 1  # fully grown
     assert strength_at(storm, 70) == 0.5  # half weakened
     assert strength_at(storm, 80) == 0  # gone
+
+
+def test_gusts_follow_the_life_cycle():
+    storm = SimulatedStorm(
+        0,
+        0,
+        0,
+        0,
+        30,
+        110,  # this storm doesn't move
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert gusts_at(storm, 0, 0, minutes=0) == 15  # not formed yet
+    assert gusts_at(storm, 0, 0, minutes=20) == 62.5  # half grown
+    assert gusts_at(storm, 0, 0, minutes=45) == 110  # fully grown
+    assert gusts_at(storm, 0, 0, minutes=80) == 15  # gone
