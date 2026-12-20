@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -219,3 +220,15 @@ def test_storm_appears_and_disappears():
     assert start not in stormy_times
     assert start + timedelta(minutes=90) not in stormy_times
     assert len(stormy_times) > 0
+
+
+def test_generate_events_logs_start_and_end(caplog):
+    caplog.set_level(logging.INFO)
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    list(generate_events(stations, storm, start, minutes=2))
+
+    assert "Simulation started: 3 stations, 2 minutes" in caplog.text
+    assert "Simulation finished: 6 events" in caplog.text

@@ -4,6 +4,7 @@ Places are given in kilometres east and north of the origin, the south-west
 corner of the station grid.
 """
 
+import logging
 import math
 import random
 from collections.abc import Iterator
@@ -22,6 +23,9 @@ KM_PER_DEGREE_LONGITUDE = KM_PER_DEGREE_LATITUDE * math.cos(
 WIND_SPEED_SHARE = 0.7
 STORM_LIMIT_KMH = 75.0
 RAIN_PER_MINUTE_MM = 0.2
+
+
+logger = logging.getLogger(__name__)
 
 
 def make_station_id(number: int) -> str:
@@ -270,9 +274,18 @@ def generate_events(
     Yields:
         One event per station and minute.
     """
+    logger.info(
+        "Simulation started: %s stations, %s minutes, start %s",
+        len(stations),
+        minutes,
+        start_time.isoformat(),
+    )
+    count = 0
     for minute in range(minutes):
         for station in stations:
             yield make_weather_event(station, storm, start_time, minute)
+            count = count + 1
+    logger.info("Simulation finished: %s events", count)
 
 
 def strength_at(storm: SimulatedStorm, minutes: float) -> float:
