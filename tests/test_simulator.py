@@ -12,6 +12,7 @@ from stormtracker.simulator import (
     grid_position,
     gusts_at,
     gusts_at_distance,
+    gusts_from,
     is_alive,
     make_station_id,
     make_stations,
@@ -309,3 +310,14 @@ def test_storm_end():
     )
     assert storm_end(storm) == 80
     assert storm_end(SimulatedStorm(0, 0, 60, 0, 30, 110)) == math.inf
+
+
+def test_gusts_from_several_storms():
+    west = SimulatedStorm(0, 0, 0, 0, 30, 110)  # these storms don't move
+    east = SimulatedStorm(40, 0, 0, 0, 30, 90)
+
+    assert gusts_from([], 0, 0, minutes=0) == 15  # no storm: calm
+    assert gusts_from([west, east], 0, 0, minutes=0) == 110
+    assert gusts_from([west, east], 40, 0, minutes=0) == 90
+    # Halfway between them, the stronger one counts. The values aren't added.
+    assert gusts_from([west, east], 20, 0, minutes=0) == pytest.approx(46.7, abs=0.1)

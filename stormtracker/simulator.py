@@ -342,3 +342,25 @@ def storm_end(storm: SimulatedStorm) -> float:
         + storm.stay_minutes
         + storm.weaken_minutes
     )
+
+
+def gusts_from(
+    storms: list[SimulatedStorm], east_km: float, north_km: float, minutes: float
+) -> float:
+    """Return the gusts at a place, where the strongest storm counts.
+
+    Args:
+        storms: The simulated storms.
+        east_km: Position of the place, east of the origin.
+        north_km: Position of the place, north of the origin.
+        minutes: Minutes since the simulation started.
+
+    Returns:
+        The highest gusts of all storms in km/h, or the calm background.
+    """
+    strongest = BACKGROUND_GUSTS_KMH
+    for storm in storms:
+        gusts = gusts_at(storm, east_km, north_km, minutes)
+        if gusts > strongest:
+            strongest = gusts
+    return strongest
