@@ -253,3 +253,34 @@ Each line starts with the computer's time. The time inside a message is the
 The simulator only writes messages (`logger = logging.getLogger(__name__)`).
 The script that runs it decides what is shown (`logging.basicConfig`).
 `is_alive(storm, minutes)` tells whether a storm exists at a given minute.
+
+## Sensor faults (built)
+
+`add_faults(events, config, seed)` takes the clean events and makes some of them
+faulty. The simulator itself does not change.
+
+```text
+generate_events(...)  ->  add_faults(...)  ->  engine
+     clean events          faulty events
+```
+
+Each rate in `FaultConfig` is between 0.0 (never, the default) and 1.0 (always).
+
+| Setting | Fault | Caught by |
+|---|---|---|
+| `missing_value_rate` | one measurement is `None` | nothing: the event is still valid |
+| `missing_event_rate` | the event is not sent | nothing: there is no event |
+| `negative_value_rate` | gusts are -1.0 | `invalid_reasons()` |
+| `low_gusts_rate` | speed 80.0, gusts 50.0 | `invalid_reasons()` |
+| `not_finite_rate` | gusts are `nan` | `invalid_reasons()` |
+| `missing_time_zone_rate` | event time without time zone | `invalid_reasons()` |
+| `unknown_station_rate` | station ID `ST-0000` | `is_known_station()` |
+
+The log counts the faults that were added. One event can get several faults, so
+the counts can be higher than the number of rejected events.
+
+Try it with 2% of each fault:
+
+```bash
+python -m stormtracker.run_simulator --faults
+```

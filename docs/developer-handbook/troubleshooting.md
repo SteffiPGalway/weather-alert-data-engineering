@@ -10,6 +10,7 @@ Only problems we have actually run into. Add new ones as they come up.
 | The error does not match the code on screen | The file was not saved before the test run | `Cmd+S`, then run again |
 | `ModuleNotFoundError: No module named 'tests...'` | The file is missing or its name is spelled differently | `ls tests/` |
 | `AttributeError: ... has no attribute ...` | The field belongs to a different object | Check the class, for example in `stormtracker/storms.py` |
+| `unexpected keyword argument` for a dataclass setting that is in the class | The line has no type, so it is not a field | Add the type: `name: float = 0.0` |
 | `list.append() takes exactly one argument` | Several values were passed | Add inner brackets: `items.append((a, b, c))` |
 
 ## Git
