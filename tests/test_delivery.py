@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
-from stormtracker.delivery import DeliveryConfig, add_delivery_faults
+from stormtracker.delivery import DeliveryConfig, add_delays, add_delivery_faults
 from stormtracker.events import WeatherEvent
-from stormtracker.validation import duplicate_status, invalid_reasons
+from stormtracker.validation import duplicate_status, invalid_reasons, is_too_late
 
 START = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
 EVENTS = [
@@ -35,3 +35,32 @@ def test_conflicting_copy_arrives_after_the_original():
     accepted = {(original.station_id, original.event_time): original}
     assert duplicate_status(copy, accepted) == "conflict"
     assert invalid_reasons(copy) == []  # valid, but it disagrees with the first
+
+
+def test_no_delays_by_default():
+    assert list(add_delays(EVENTS, DeliveryConfig(), seed=42)) == EVENTS
+
+
+def test_delayed_events_arrive_out_of_order_and_none_are_lost():
+    received = list(add_delays(EVENTS, DeliveryConfig(delay_rate=0.3), seed=42))
+    assert received != EVENTS
+    assert sorted(received, key=lambda event: event.event_time) == EVENTS
+
+
+def test_some_late_events_are_accepted_and_some_are_too_late():
+    newest = START
+    accepted_late = too_late = 0
+    for event in add_delays(EVENTS, DeliveryConfig(delay_rate=0.3), seed=42):
+        newest = max(newest, event.event_time)
+        if is_too_late(event, newest, timedelta(minutes=5)):
+            too_late += 1
+        elif event.event_time < newest:
+            accepted_late += 1
+    assert accepted_late > 0 and too_late > 0
+
+
+def test_event_without_time_zone_is_not_delayed():
+    broken = WeatherEvent("ST-0001", datetime(2026, 12, 15, 10, 0), 77.0, 110.0, 0.2)
+    config = DeliveryConfig(delay_rate=1.0)
+    received = list(add_delays([broken] + EVENTS, config, seed=42))
+    assert received[0] == broken and len(received) == 101
