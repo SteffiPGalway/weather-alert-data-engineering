@@ -6,8 +6,9 @@ Usage:
     python -m stormtracker.run_simulator --faults
 """
 
+import argparse
 import logging
-import sys
+import time
 from datetime import datetime, timezone
 
 from stormtracker.delivery import DeliveryConfig, add_delays, add_delivery_faults
@@ -18,12 +19,19 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    level = logging.DEBUG if "--debug" in sys.argv else logging.INFO
+    parser = argparse.ArgumentParser(description="Run a simulation and show its log.")
+    parser.add_argument("--stations", type=int, default=3, help="number of stations")
+    parser.add_argument("--minutes", type=int, default=91, help="length in minutes")
+    parser.add_argument("--seed", type=int, default=42, help="seed of the run")
+    parser.add_argument("--faults", action="store_true", help="add all faults")
+    parser.add_argument("--debug", action="store_true", help="log every event")
+    args = parser.parse_args()
+    level = logging.DEBUG if args.debug else logging.INFO
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(message)s")
 
-    seed = 42
+    seed = args.seed
     logger.info("Seed %s", seed)
-    stations = make_stations(count=3, seed=seed, columns=3)
+    stations = make_stations(count=args.stations, seed=seed)
     storms = [
         SimulatedStorm(
             0,
@@ -52,8 +60,8 @@ def main() -> None:
     ]
     start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
 
-    events = generate_events(stations, storms, start, minutes=91)
-    if "--faults" in sys.argv:
+    events = generate_events(stations, storms, start, minutes=args.minutes)
+    if args.faults:
         config = FaultConfig(
             missing_value_rate=0.02,
             missing_event_rate=0.02,
@@ -73,8 +81,10 @@ def main() -> None:
         events = add_delivery_faults(events, delivery, seed)
         events = add_delays(events, delivery, seed)
 
-    for _ in events:
-        pass  # nothing uses the events yet; the engine will in M3
+    started = time.perf_counter()
+    received = sum(1 for _ in events)
+    seconds = time.perf_counter() - started
+    logger.info("Received %s events in %.1f seconds", received, seconds)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ Only problems we have actually run into. Add new ones as they come up.
 
 | Problem | Cause | Fix |
 |---|---|---|
+| `zsh: command not found: --faults` | A long command was split in two when pasted | End the first line with `\` (no space after it), or type the command on one line |
 | `zsh: permission denied: some/folder/` | A long command was split in two when pasted, so the folder name ran as a command | Run `git status`, then repeat the command in shorter pieces, one at a time |
 | `ModuleNotFoundError: No module named 'stormtracker'` with `python -m` | The terminal is in a subfolder | `cd "$(git rev-parse --show-toplevel)"`, then run again |
 | `ls: ...: No such file or directory` for a file that exists | The terminal is in a subfolder | `cd "$(git rev-parse --show-toplevel)"` goes to the repository root |

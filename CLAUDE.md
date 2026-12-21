@@ -76,6 +76,9 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install -e .
 
+# Run the simulator. --help lists the settings.
+python -m stormtracker.run_simulator --faults
+
 # Run all tests, or a single one. Neither Docker nor network access is needed.
 python -m pytest
 python -m pytest tests/test_validation.py::test_zero_is_valid
@@ -103,9 +106,14 @@ The repository contains two separate parts: the new engine and the prototype. Th
 - `validation.py` has the rules for incoming events. The functions only answer a question. They keep no state, and nothing calls them yet apart from the tests.
   - `invalid_reasons()` returns a list of reasons, and an empty list means the event is valid. It reports problems instead of raising, so that one bad event cannot stop the engine. Call it first, because `is_too_late()` raises if the event time or its time zone is missing.
   - `is_known_station()`, `duplicate_status()`, and `is_too_late()` get what they compare with (station IDs, accepted events, newest event time, allowed delay) as parameters.
+- `simulator.py` creates the station network and the storms, and yields the clean events one at a time.
+- `faults.py` adds sensor faults to that stream. `delivery.py` adds duplicates, conflicts, and delays. The order is `generate_events`, `add_faults`, `add_delivery_faults`, `add_delays`. Each step has its own seeded random generator.
+- `run_simulator.py` runs the whole chain and logs it. Only this script configures logging.
 - `storms.py` defines the outputs, also as frozen dataclasses. `StormCell` is a snapshot of one storm at one moment, and `AlertChange` is one entry in the history of an alert. Nothing creates them yet.
 
-`tests/moving_storm.py` and `tests/two_storms.py` are reference scenarios, not tests: measurements together with the storm cells and alert changes the engine has to produce from them in M3 to M5. `test_moving_storm.py` and `test_two_storms.py` check that they are consistent.
+`tests/moving_storm.py` and `tests/two_storms.py` are reference scenarios, not tests: measurements together with the storm cells and alert changes the engine has to produce from them in M3 to M5. `test_moving_storm.py`, `test_two_storms.py`, and `test_scenarios.py` check that they are consistent.
+
+`docs/developer-handbook/` explains the daily workflow, the simulator, and problems that have come up. Keep it and `docs/STATUS.md` up to date.
 
 ### Prototype
 
