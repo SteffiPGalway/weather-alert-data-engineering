@@ -205,3 +205,28 @@ The output shows the storm moving from west to east:
 | 10:30 | 15.0 | 49.5 | 74.3 |
 
 Bold values are 75 km/h or more.
+
+## Logging (built)
+
+Run a small simulation from the repository root:
+
+```bash
+python -m stormtracker.run_simulator           # INFO
+python -m stormtracker.run_simulator --debug   # also every event
+```
+
+To page through the `--debug` output, add `2>&1 | less` (`Space`: next page,
+`q`: quit).
+
+| Level | What is logged |
+|---|---|
+| `INFO` | start and end of a run, number of stations and events, storm formed and disappeared |
+| `DEBUG` | every event. A full day with 1,000 stations is about 300 MB |
+
+Each line starts with the computer's time. The time inside a message is the
+**simulated** time.
+
+The simulator only writes messages (`logger = logging.getLogger(__name__)`).
+The script that runs it decides what is shown (`logging.basicConfig`).
+`is_alive(storm, minutes)` tells whether a storm exists at a given minute.
+
