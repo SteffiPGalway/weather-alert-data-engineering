@@ -40,3 +40,12 @@ def test_missing_events_are_left_out():
     sometimes = FaultConfig(missing_event_rate=0.1)
     received = list(add_faults(CLEAN, sometimes, seed=42))
     assert 0 < len(received) < 100
+
+
+def test_negative_values_are_invalid():
+    config = FaultConfig(negative_value_rate=1.0)
+    received = list(add_faults(CLEAN, config, seed=42))
+
+    assert len(received) == 100  # nothing is lost
+    for event in received:
+        assert invalid_reasons(event) != []  # every event is rejected

@@ -13,6 +13,7 @@ class FaultConfig:
 
     missing_value_rate: float = 0.0
     missing_event_rate: float = 0.0
+    negative_value_rate: float = 0.0
 
 
 def add_faults(
@@ -26,4 +27,6 @@ def add_faults(
         if generator.random() < config.missing_value_rate:
             name = generator.choice(MEASUREMENTS)
             event = replace(event, **{name: None})
+        if generator.random() < config.negative_value_rate:
+            event = replace(event, wind_gusts_kmh=-1.0)
         yield event
