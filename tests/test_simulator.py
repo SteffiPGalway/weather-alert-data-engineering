@@ -361,3 +361,35 @@ def test_each_storm_is_logged(caplog):
     assert caplog.text.count("Storm 2 formed at 2026-12-15T10:30:00+00:00") == 1
     assert caplog.text.count("Storm 2 disappeared at 2026-12-15T11:00:00+00:00") == 1
     assert caplog.text.count("Storm 1 disappeared at 2026-12-15T11:20:00+00:00") == 1
+
+
+def stormy_stations(storms, minute):
+    """Return the IDs of the stations with storm gusts at one minute."""
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=9, seed=42, columns=9, max_shift_km=0)
+    time = start + timedelta(minutes=minute)
+    return [
+        event.station_id
+        for event in generate_events(stations, storms, start, minutes=minute + 1)
+        if event.event_time == time and event.wind_gusts_kmh >= STORM_LIMIT_KMH
+    ]
+
+
+ONE_AREA = ["ST-0003", "ST-0004", "ST-0005", "ST-0006", "ST-0007"]
+TWO_AREAS = ["ST-0002", "ST-0003", "ST-0004", "ST-0006", "ST-0007", "ST-0008"]
+
+
+def test_two_storms_merge():
+    west = SimulatedStorm(20, 0, 60, 0, 30, 110)  # at 20 km, moving east
+    east = SimulatedStorm(60, 0, -60, 0, 30, 110)  # at 60 km, moving west
+
+    assert stormy_stations([west, east], 0) == TWO_AREAS
+    assert stormy_stations([west, east], 10) == ONE_AREA
+
+
+def test_one_storm_area_splits():
+    west = SimulatedStorm(30, 0, -60, 0, 30, 110)  # at 30 km, moving west
+    east = SimulatedStorm(50, 0, 60, 0, 30, 110)  # at 50 km, moving east
+
+    assert stormy_stations([west, east], 0) == ONE_AREA
+    assert stormy_stations([west, east], 10) == TWO_AREAS
