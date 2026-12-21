@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 6, sensor faults.
+**Next step:** M2 task 7, delivery faults.
 
 ## Done
 
@@ -21,7 +21,8 @@ Last updated: 2026-12-21
 - Event stream: `generate_events()` yields one `WeatherEvent` per station and minute.
 - Storm life cycle: a storm forms, grows, stays, and weakens (`strength_at()`).
 - Logging: the simulator logs the start and end of a run, storms forming and disappearing, and every event at `DEBUG`. `python -m stormtracker.run_simulator` shows it.
-- Several storms: each station feels the strongest storm (`gusts_from()`), so storm areas can merge and split. There are 57 tests in total.
+- Several storms: each station feels the strongest storm (`gusts_from()`), so storm areas can merge and split.
+- Sensor faults: `add_faults()` in `stormtracker/faults.py` adds missing values, missing events, and invalid events to the clean stream, at rates set in `FaultConfig`. There are 68 tests in total.
 
 ## M1 tasks
 
@@ -39,7 +40,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 3. **Event stream** (done): measurements every minute, one event at a time
 4. **Storm life cycle** (done): storms form, grow, weaken, and dissipate
 5. **Several storms** (done): storms merge and split
-6. **Sensor faults**: missing and invalid measurements
+6. **Sensor faults** (done): missing and invalid measurements
 7. **Delivery faults**: duplicates, late and out-of-order events
 8. **Full-size check**: 1,000 stations with steady memory use, plus docs
 
@@ -73,6 +74,8 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - With several storms, a station measures the gusts of the strongest one. The values are not added.
 - There is no special code for merging and splitting. It happens when storm areas touch or separate.
 - The log numbers storms by their position in the list, and shows each storm's settings. The script also logs the seed, so a run can be repeated.
+- Faults are added after the events are produced (`add_faults()`), with their own random generator. All rates are 0 by default, which gives the clean stream.
+- `invalid_reasons()` also rejects values that are not finite numbers (`nan`, infinity).
 - Docstrings follow the Google style (`Args`, `Returns`, `Yields`, `Attributes`).
 - Logging uses Python's levels. `INFO`: start and end of a run, settings, number of events, storms forming and disappearing. `DEBUG`: every event, switched on only to investigate, because a full day is about 300 MB.
 - `Station` keeps only latitude and longitude. The simulator converts them back to kilometres with `to_km()`.
@@ -116,6 +119,9 @@ An event is rejected as a whole if any of these is true, even if its other value
 | Negative wind gusts | `wind gusts cannot be negative` |
 | Negative precipitation | `precipitation cannot be negative` |
 | Gusts lower than wind speed | `wind gusts are lower than wind speed` |
+| Wind speed is `nan` or infinite | `wind speed is not a finite number` |
+| Wind gusts are `nan` or infinite | `wind gusts are not a finite number` |
+| Precipitation is `nan` or infinite | `precipitation is not a finite number` |
 
 One or two missing measurements are fine, and `0` is a valid value. We do not guess missing information such as the time zone.
 
@@ -129,7 +135,6 @@ An event is too late if it is more than the allowed delay behind the newest even
 
 ### Still open
 
-- A measurement of `nan` ("not a number") is accepted, because every comparison with it is false.
 - A station whose clock is far ahead would move the newest event time forward and make all other events too late. Solve this in M3 at the latest.
 
 ## Outputs
