@@ -311,7 +311,7 @@ def strength_at(storm: SimulatedStorm, minutes: float) -> float:
     age = minutes - storm.start_minute
     grown = storm.grow_minutes
     weakening = grown + storm.stay_minutes
-    end = weakening + storm.weaken_minutes
+    end = storm_end(storm) - storm.start_minute
     if age < 0 or age >= end:
         return 0.0
     if age < grown:
@@ -331,10 +331,14 @@ def is_alive(storm: SimulatedStorm, minutes: float) -> bool:
     Returns:
         True from the minute the storm forms until it is gone.
     """
-    end = (
+    return storm.start_minute <= minutes < storm_end(storm)
+
+
+def storm_end(storm: SimulatedStorm) -> float:
+    """Return the minute of the simulation at which a storm is gone."""
+    return (
         storm.start_minute
         + storm.grow_minutes
         + storm.stay_minutes
         + storm.weaken_minutes
     )
-    return storm.start_minute <= minutes < end

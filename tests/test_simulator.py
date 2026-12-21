@@ -1,4 +1,5 @@
 import logging
+import math
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -15,6 +16,7 @@ from stormtracker.simulator import (
     make_station_id,
     make_stations,
     make_weather_event,
+    storm_end,
     storm_position,
     strength_at,
     to_coordinates,
@@ -290,3 +292,20 @@ def test_storm_forming_and_disappearing_is_logged(caplog):
 
     assert caplog.text.count("Storm formed at 2026-12-15T10:10:00+00:00") == 1
     assert caplog.text.count("Storm disappeared at 2026-12-15T11:20:00+00:00") == 1
+
+
+def test_storm_end():
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert storm_end(storm) == 80
+    assert storm_end(SimulatedStorm(0, 0, 60, 0, 30, 110)) == math.inf
