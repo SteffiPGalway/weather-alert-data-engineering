@@ -4,6 +4,7 @@ Places are given in kilometres east and north of the origin, the south-west
 corner of the station grid.
 """
 
+import logging
 import math
 import random
 from collections.abc import Iterator
@@ -20,8 +21,11 @@ KM_PER_DEGREE_LONGITUDE = KM_PER_DEGREE_LATITUDE * math.cos(
     math.radians(ORIGIN_LATITUDE)
 )
 WIND_SPEED_SHARE = 0.7
-RAIN_LIMIT_KMH = 75.0
+STORM_LIMIT_KMH = 75.0
 RAIN_PER_MINUTE_MM = 0.2
+
+
+logger = logging.getLogger(__name__)
 
 
 def make_station_id(number: int) -> str:
@@ -246,7 +250,7 @@ def make_weather_event(
     gusts = round(gusts_at(storm, east_km, north_km, minutes), 1)
     wind_speed = round(WIND_SPEED_SHARE * gusts, 1)
     precipitation = 0.0
-    if gusts >= RAIN_LIMIT_KMH:
+    if gusts >= STORM_LIMIT_KMH:
         precipitation = RAIN_PER_MINUTE_MM
     event_time = start_time + timedelta(minutes=minutes)
     return WeatherEvent(
@@ -270,9 +274,28 @@ def generate_events(
     Yields:
         One event per station and minute.
     """
+    logger.info(
+        "Simulation started: %s stations, %s minutes, start %s",
+        len(stations),
+        minutes,
+        start_time.isoformat(),
+    )
+    count = 0
+    was_alive = False
     for minute in range(minutes):
+        alive = is_alive(storm, minute)
+        now = (start_time + timedelta(minutes=minute)).isoformat()
+        if not was_alive and alive:
+            logger.info("Storm formed at %s", now)
+        if was_alive and not alive:
+            logger.info("Storm disappeared at %s", now)
+        was_alive = alive
         for station in stations:
-            yield make_weather_event(station, storm, start_time, minute)
+            event = make_weather_event(station, storm, start_time, minute)
+            logger.debug("%s", event)
+            yield event
+            count += 1
+    logger.info("Simulation finished: %s events", count)
 
 
 def strength_at(storm: SimulatedStorm, minutes: float) -> float:
@@ -296,3 +319,22 @@ def strength_at(storm: SimulatedStorm, minutes: float) -> float:
     if age <= weakening:
         return 1.0
     return (end - age) / storm.weaken_minutes
+
+
+def is_alive(storm: SimulatedStorm, minutes: float) -> bool:
+    """Return whether a storm exists at a given time.
+
+    Args:
+        storm: The simulated storm.
+        minutes: Minutes since the simulation started.
+
+    Returns:
+        True from the minute the storm forms until it is gone.
+    """
+    end = (
+        storm.start_minute
+        + storm.grow_minutes
+        + storm.stay_minutes
+        + storm.weaken_minutes
+    )
+    return storm.start_minute <= minutes < end

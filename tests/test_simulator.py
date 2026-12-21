@@ -1,15 +1,17 @@
+import logging
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from stormtracker.events import Station, WeatherEvent
 from stormtracker.simulator import (
-    RAIN_LIMIT_KMH,
+    STORM_LIMIT_KMH,
     SimulatedStorm,
     distance_km,
     generate_events,
     grid_position,
     gusts_at,
     gusts_at_distance,
+    is_alive,
     make_station_id,
     make_stations,
     make_weather_event,
@@ -213,9 +215,78 @@ def test_storm_appears_and_disappears():
 
     stormy_times = set()
     for event in generate_events(stations, storm, start, minutes=91):
-        if event.wind_gusts_kmh >= RAIN_LIMIT_KMH:
+        if event.wind_gusts_kmh >= STORM_LIMIT_KMH:
             stormy_times.add(event.event_time)
 
     assert start not in stormy_times
     assert start + timedelta(minutes=90) not in stormy_times
     assert len(stormy_times) > 0
+
+
+def test_generate_events_logs_start_and_end(caplog):
+    caplog.set_level(logging.INFO)
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    list(generate_events(stations, storm, start, minutes=2))
+
+    assert "Simulation started: 3 stations, 2 minutes" in caplog.text
+    assert "Simulation finished: 6 events" in caplog.text
+
+
+def test_events_are_logged_only_at_debug_level(caplog):
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
+
+    caplog.set_level(logging.INFO)
+    list(generate_events(stations, storm, start, minutes=2))
+    assert "WeatherEvent(" not in caplog.text
+
+    caplog.clear()
+    caplog.set_level(logging.DEBUG)
+    list(generate_events(stations, storm, start, minutes=2))
+    assert caplog.text.count("WeatherEvent(") == 6
+
+
+def test_is_alive():
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert not is_alive(storm, 9)
+    assert is_alive(storm, 10)
+    assert is_alive(storm, 79)
+    assert not is_alive(storm, 80)
+
+
+def test_storm_forming_and_disappearing_is_logged(caplog):
+    caplog.set_level(logging.INFO)
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+
+    list(generate_events(stations, storm, start, minutes=91))
+
+    assert caplog.text.count("Storm formed at 2026-12-15T10:10:00+00:00") == 1
+    assert caplog.text.count("Storm disappeared at 2026-12-15T11:20:00+00:00") == 1
