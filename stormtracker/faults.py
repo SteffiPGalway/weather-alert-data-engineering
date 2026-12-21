@@ -12,6 +12,7 @@ class FaultConfig:
     """How often each sensor fault happens: 0.0 is never, 1.0 is always."""
 
     missing_value_rate: float = 0.0
+    missing_event_rate: float = 0.0
 
 
 def add_faults(
@@ -20,6 +21,8 @@ def add_faults(
     """Pass on events and add sensor faults to some of them."""
     generator = random.Random(f"{seed}-sensor-faults")
     for event in events:
+        if generator.random() < config.missing_event_rate:
+            continue
         if generator.random() < config.missing_value_rate:
             name = generator.choice(MEASUREMENTS)
             event = replace(event, **{name: None})

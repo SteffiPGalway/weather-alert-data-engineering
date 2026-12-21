@@ -31,3 +31,12 @@ def test_same_seed_gives_same_faults():
     first = list(add_faults(CLEAN, config, seed=42))
     assert first == list(add_faults(CLEAN, config, seed=42))
     assert first != list(add_faults(CLEAN, config, seed=7))
+
+
+def test_missing_events_are_left_out():
+    always = FaultConfig(missing_event_rate=1.0)
+    assert list(add_faults(CLEAN, always, seed=42)) == []
+
+    sometimes = FaultConfig(missing_event_rate=0.1)
+    received = list(add_faults(CLEAN, sometimes, seed=42))
+    assert 0 < len(received) < 100
