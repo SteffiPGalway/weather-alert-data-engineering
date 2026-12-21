@@ -128,11 +128,11 @@ def test_make_weather_event():
     storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
 
     # The storm is right on the station.
-    event = make_weather_event(station, storm, start, minutes=0)
+    event = make_weather_event(station, [storm], start, minutes=0)
     assert event == WeatherEvent("ST-0001", start, 77.0, 110.0, 0.2)
 
     # One hour later the storm is far away.
-    later = make_weather_event(station, storm, start, minutes=60)
+    later = make_weather_event(station, [storm], start, minutes=60)
     one_hour_on = start + timedelta(minutes=60)
     assert later == WeatherEvent("ST-0001", one_hour_on, 10.5, 15.0, 0.0)
     assert invalid_reasons(later) == []
@@ -143,7 +143,7 @@ def test_generate_events():
     stations = make_stations(count=3, seed=42, columns=3)
     storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
 
-    events = list(generate_events(stations, storm, start, minutes=2))
+    events = list(generate_events(stations, [storm], start, minutes=2))
 
     ids = [event.station_id for event in events]
     assert ids == ["ST-0001", "ST-0002", "ST-0003"] * 2
@@ -151,7 +151,7 @@ def test_generate_events():
     assert events[3].event_time == start + timedelta(minutes=1)
     for event in events:
         assert invalid_reasons(event) == []
-    assert events == list(generate_events(stations, storm, start, minutes=2))
+    assert events == list(generate_events(stations, [storm], start, minutes=2))
 
 
 def test_strength_at():
@@ -217,7 +217,7 @@ def test_storm_appears_and_disappears():
     )  # forms at minute 10 and is gone at minute 80
 
     stormy_times = set()
-    for event in generate_events(stations, storm, start, minutes=91):
+    for event in generate_events(stations, [storm], start, minutes=91):
         if event.wind_gusts_kmh >= STORM_LIMIT_KMH:
             stormy_times.add(event.event_time)
 
@@ -232,7 +232,7 @@ def test_generate_events_logs_start_and_end(caplog):
     stations = make_stations(count=3, seed=42, columns=3)
     storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
 
-    list(generate_events(stations, storm, start, minutes=2))
+    list(generate_events(stations, [storm], start, minutes=2))
 
     assert "Simulation started: 3 stations, 2 minutes" in caplog.text
     assert "Simulation finished: 6 events" in caplog.text
@@ -244,12 +244,12 @@ def test_events_are_logged_only_at_debug_level(caplog):
     storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
 
     caplog.set_level(logging.INFO)
-    list(generate_events(stations, storm, start, minutes=2))
+    list(generate_events(stations, [storm], start, minutes=2))
     assert "WeatherEvent(" not in caplog.text
 
     caplog.clear()
     caplog.set_level(logging.DEBUG)
-    list(generate_events(stations, storm, start, minutes=2))
+    list(generate_events(stations, [storm], start, minutes=2))
     assert caplog.text.count("WeatherEvent(") == 6
 
 
@@ -289,10 +289,10 @@ def test_storm_forming_and_disappearing_is_logged(caplog):
         weaken_minutes=20,
     )
 
-    list(generate_events(stations, storm, start, minutes=91))
+    list(generate_events(stations, [storm], start, minutes=91))
 
-    assert caplog.text.count("Storm formed at 2026-12-15T10:10:00+00:00") == 1
-    assert caplog.text.count("Storm disappeared at 2026-12-15T11:20:00+00:00") == 1
+    assert caplog.text.count("Storm 1 formed at 2026-12-15T10:10:00+00:00") == 1
+    assert caplog.text.count("Storm 1 disappeared at 2026-12-15T11:20:00+00:00") == 1
 
 
 def test_storm_end():
@@ -321,3 +321,43 @@ def test_gusts_from_several_storms():
     assert gusts_from([west, east], 40, 0, minutes=0) == 90
     # Halfway between them, the stronger one counts. The values aren't added.
     assert gusts_from([west, east], 20, 0, minutes=0) == pytest.approx(46.7, abs=0.1)
+
+
+def test_each_storm_is_logged(caplog):
+    caplog.set_level(logging.INFO)
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    first = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )  # minute 10 to 80
+    second = SimulatedStorm(
+        40,
+        0,
+        -60,
+        0,
+        30,
+        90,
+        start_minute=30,
+        grow_minutes=10,
+        stay_minutes=10,
+        weaken_minutes=10,
+    )  # minute 30 to 60
+
+    events = list(generate_events(stations, [first, second], start, minutes=91))
+    assert len(events) == 3 * 91  # one per station and minute, however many storms
+
+    assert "Storm 1: SimulatedStorm(" in caplog.text
+    assert "Storm 2: SimulatedStorm(" in caplog.text
+    assert caplog.text.count("Storm 1 formed at 2026-12-15T10:10:00+00:00") == 1
+    assert caplog.text.count("Storm 2 formed at 2026-12-15T10:30:00+00:00") == 1
+    assert caplog.text.count("Storm 2 disappeared at 2026-12-15T11:00:00+00:00") == 1
+    assert caplog.text.count("Storm 1 disappeared at 2026-12-15T11:20:00+00:00") == 1
