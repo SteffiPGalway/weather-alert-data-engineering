@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 7, delivery faults.
+**Next step:** M2 task 8, the full-size check.
 
 ## Done
 
@@ -22,7 +22,8 @@ Last updated: 2026-12-21
 - Storm life cycle: a storm forms, grows, stays, and weakens (`strength_at()`).
 - Logging: the simulator logs the start and end of a run, storms forming and disappearing, and every event at `DEBUG`. `python -m stormtracker.run_simulator` shows it.
 - Several storms: each station feels the strongest storm (`gusts_from()`), so storm areas can merge and split.
-- Sensor faults: `add_faults()` in `stormtracker/faults.py` adds missing values, missing events, and invalid events to the clean stream, at rates set in `FaultConfig`. There are 68 tests in total.
+- Sensor faults: `add_faults()` in `stormtracker/faults.py` adds missing values, missing events, and invalid events to the clean stream, at rates set in `FaultConfig`.
+- Delivery faults: `add_delivery_faults()` and `add_delays()` in `stormtracker/delivery.py` add duplicates, conflicting events, and delays. There are 76 tests in total.
 
 ## M1 tasks
 
@@ -41,7 +42,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 4. **Storm life cycle** (done): storms form, grow, weaken, and dissipate
 5. **Several storms** (done): storms merge and split
 6. **Sensor faults** (done): missing and invalid measurements
-7. **Delivery faults**: duplicates, late and out-of-order events
+7. **Delivery faults** (done): duplicates, late and out-of-order events
 8. **Full-size check**: 1,000 stations with steady memory use, plus docs
 
 Tasks 1 to 3 are the small first version: a few stations and one moving storm.
@@ -76,6 +77,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - The log numbers storms by their position in the list, and shows each storm's settings. The script also logs the seed, so a run can be repeated.
 - Faults are added after the events are produced (`add_faults()`), with their own random generator. All rates are 0 by default, which gives the clean stream.
 - `invalid_reasons()` also rejects values that are not finite numbers (`nan`, infinity).
+- The order of the stream is: simulator, sensor faults, duplicates and conflicts, delays. Each step has its own random generator, and all fault rates are 0 by default.
+- A delayed event is 1 to 10 minutes late (configurable). With an allowed delay of 5 minutes, some are accepted and some are too late.
+- A conflicting event has the same station and time, and gusts of 200 km/h.
 - Docstrings follow the Google style (`Args`, `Returns`, `Yields`, `Attributes`).
 - Logging uses Python's levels. `INFO`: start and end of a run, settings, number of events, storms forming and disappearing. `DEBUG`: every event, switched on only to investigate, because a full day is about 300 MB.
 - `Station` keeps only latitude and longitude. The simulator converts them back to kilometres with `to_km()`.

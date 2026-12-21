@@ -18,6 +18,7 @@ Only problems we have actually run into. Add new ones as they come up.
 | Problem | Cause | Fix |
 |---|---|---|
 | `git branch -d` says "not fully merged" | "Squash and merge" creates a new commit | If the pull request is merged and the tests pass on `main`: `git branch -D name` |
+| `Your local changes to the following files would be overwritten by checkout` | A file was changed or saved after the last commit | Look first: `git diff`. To move the change to a new branch: `git stash`, `git switch main`, `git pull`, `git switch -c name`, `git stash pop` |
 | You are still on `main` with uncommitted changes | No branch was created yet | `git switch -c name` takes the changes with you |
 
 ## Terminal
