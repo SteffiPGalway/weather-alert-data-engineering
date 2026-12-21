@@ -11,6 +11,7 @@ from stormtracker.simulator import (
     grid_position,
     gusts_at,
     gusts_at_distance,
+    is_alive,
     make_station_id,
     make_stations,
     make_weather_event,
@@ -247,3 +248,22 @@ def test_events_are_logged_only_at_debug_level(caplog):
     caplog.set_level(logging.DEBUG)
     list(generate_events(stations, storm, start, minutes=2))
     assert caplog.text.count("WeatherEvent(") == 6
+
+
+def test_is_alive():
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+    assert not is_alive(storm, 9)
+    assert is_alive(storm, 10)
+    assert is_alive(storm, 79)
+    assert not is_alive(storm, 80)
