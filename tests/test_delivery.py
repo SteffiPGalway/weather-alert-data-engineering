@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta, timezone
 
 from stormtracker.delivery import DeliveryConfig, add_delays, add_delivery_faults
@@ -64,3 +65,13 @@ def test_event_without_time_zone_is_not_delayed():
     config = DeliveryConfig(delay_rate=1.0)
     received = list(add_delays([broken] + EVENTS, config, seed=42))
     assert received[0] == broken and len(received) == 101
+
+
+def test_delivery_faults_are_counted_in_the_log(caplog):
+    caplog.set_level(logging.INFO)
+
+    list(add_delivery_faults(EVENTS, DeliveryConfig(duplicate_rate=1.0), seed=42))
+    assert "Delivery faults added: {'duplicate': 100}" in caplog.text
+
+    list(add_delays(EVENTS, DeliveryConfig(delay_rate=1.0), seed=42))
+    assert "Delayed events: 100" in caplog.text

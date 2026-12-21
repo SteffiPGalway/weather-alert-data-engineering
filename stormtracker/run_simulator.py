@@ -10,6 +10,7 @@ import logging
 import sys
 from datetime import datetime, timezone
 
+from stormtracker.delivery import DeliveryConfig, add_delays, add_delivery_faults
 from stormtracker.faults import FaultConfig, add_faults
 from stormtracker.simulator import SimulatedStorm, generate_events, make_stations
 
@@ -64,6 +65,13 @@ def main() -> None:
         )
         logger.info("%s", config)
         events = add_faults(events, config, seed)
+
+        delivery = DeliveryConfig(
+            duplicate_rate=0.02, conflict_rate=0.02, delay_rate=0.02
+        )
+        logger.info("%s", delivery)
+        events = add_delivery_faults(events, delivery, seed)
+        events = add_delays(events, delivery, seed)
 
     for _ in events:
         pass  # nothing uses the events yet; the engine will in M3
