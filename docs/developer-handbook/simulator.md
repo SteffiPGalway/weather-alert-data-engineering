@@ -117,6 +117,30 @@ The strength scales the storm's extra wind above the background:
 With a radius of 30 km, the area with 75 km/h or more grows and shrinks with the
 strength, although the radius stays the same.
 
+## Several storms (built)
+
+The simulator takes a **list** of storms. At each station, the strongest storm
+counts (`gusts_from()`). The values are not added.
+
+Merging and splitting need no special code. Example: nine stations in a line,
+10 km apart, and two storms with radius 30 km and peak 110 km/h. `■` is 75 km/h
+or more.
+
+```text
+station at km      0  10  20  30  40  50  60  70  80
+40 km apart        .   ■   ■   ■   .   ■   ■   ■   .     two areas
+30 km apart        .   .   ■   ■   .   ■   ■   .   .     two areas
+20 km apart        .   .   ■   ■   ■   ■   ■   .   .     one area
+```
+
+Moving together, two areas **merge**. Moving apart, one area **splits**.
+
+The radius is larger than the area that counts as a storm: here 30 km, compared
+with about 11 km. Areas merge when the **inner** circles touch.
+
+The simulator always knows how many storms there are. The engine only sees the
+measurements, so it has to detect merging and splitting itself (M4).
+
 ## Event stream (built)
 
 For every minute and every station, the simulator produces one `WeatherEvent`.
@@ -173,8 +197,8 @@ A `Station` has latitude and longitude, but `gusts_at()` needs kilometres.
 
 | Function | What it does |
 |---|---|
-| `make_weather_event(station, storm, start_time, minutes)` | one event: what one station measures at one minute |
-| `generate_events(stations, storm, start_time, minutes)` | all events, minute by minute, one at a time (`yield`) |
+| `make_weather_event(station, storms, start_time, minutes)` | one event: what one station measures at one minute |
+| `generate_events(stations, storms, start_time, minutes)` | all events, minute by minute, one at a time (`yield`) |
 
 ### Try it
 
@@ -190,7 +214,7 @@ stations = make_stations(count=3, seed=42, columns=3)
 storm = SimulatedStorm(0, 0, 60, 0, radius_km=30, peak_gusts_kmh=110)
 start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
 
-for event in generate_events(stations, storm, start, minutes=31):
+for event in generate_events(stations, [storm], start, minutes=31):
     if event.event_time.minute % 10 == 0:
         print(event.event_time.strftime("%H:%M"), event.station_id, event.wind_gusts_kmh)
 ```
@@ -220,7 +244,7 @@ To page through the `--debug` output, add `2>&1 | less` (`Space`: next page,
 
 | Level | What is logged |
 |---|---|
-| `INFO` | start and end of a run, number of stations and events, storm formed and disappeared |
+| `INFO` | seed, start and end of a run, number of stations and events, settings of each storm, each storm forming and disappearing |
 | `DEBUG` | every event. A full day with 1,000 stations is about 300 MB |
 
 Each line starts with the computer's time. The time inside a message is the
@@ -229,4 +253,3 @@ Each line starts with the computer's time. The time inside a message is the
 The simulator only writes messages (`logger = logging.getLogger(__name__)`).
 The script that runs it decides what is shown (`logging.basicConfig`).
 `is_alive(storm, minutes)` tells whether a storm exists at a given minute.
-
