@@ -61,6 +61,12 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+To watch a small simulation and its log:
+
+```bash
+python -m stormtracker.run_simulator
+```
+
 ## Technology Stack
 
 ### New Engine

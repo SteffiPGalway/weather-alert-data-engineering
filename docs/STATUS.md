@@ -1,12 +1,12 @@
 # Project Status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 ## Where we are
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** add logging to the simulator (a small task of its own), then M2 task 5, several storms.
+**Next step:** M2 task 5, several storms.
 
 ## Done
 
@@ -19,7 +19,8 @@ Last updated: 2026-12-20
 - Station network: `make_stations()` in `stormtracker/simulator.py`, tested in `tests/test_simulator.py`.
 - Moving storm: `SimulatedStorm` and `gusts_at()` in `stormtracker/simulator.py` give the gusts at any place and time.
 - Event stream: `generate_events()` yields one `WeatherEvent` per station and minute.
-- Storm life cycle: a storm forms, grows, stays, and weakens (`strength_at()`). There are 48 tests in total.
+- Storm life cycle: a storm forms, grows, stays, and weakens (`strength_at()`).
+- Logging: the simulator logs the start and end of a run, storms forming and disappearing, and every event at `DEBUG`. `python -m stormtracker.run_simulator` shows it. There are 52 tests in total.
 
 ## M1 tasks
 
