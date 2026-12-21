@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 
 from stormtracker.events import WeatherEvent
@@ -73,3 +74,13 @@ def test_unknown_station():
     for event in add_faults(CLEAN, config, seed=42):
         assert not is_known_station(event, {"ST-0001"})
         assert invalid_reasons(event) == []
+
+
+def test_faults_are_counted_in_the_log(caplog):
+    caplog.set_level(logging.INFO)
+
+    list(add_faults(CLEAN, FaultConfig(unknown_station_rate=1.0), seed=42))
+    assert "Sensor faults added: {'unknown station': 100}" in caplog.text
+
+    list(add_faults(CLEAN, FaultConfig(missing_event_rate=1.0), seed=42))
+    assert "Sensor faults added: {'missing event': 100}" in caplog.text
