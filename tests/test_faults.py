@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from stormtracker.events import WeatherEvent
 from stormtracker.faults import FaultConfig, add_faults
-from stormtracker.validation import invalid_reasons
+from stormtracker.validation import invalid_reasons, is_known_station
 
 EVENT = WeatherEvent(
     "ST-0001", datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc), 77.0, 110.0, 0.2
@@ -55,3 +55,21 @@ def test_gusts_lower_than_wind_speed():
     config = FaultConfig(low_gusts_rate=1.0)
     for event in add_faults(CLEAN, config, seed=42):
         assert invalid_reasons(event) == ["wind gusts are lower than wind speed"]
+
+
+def test_not_a_number():
+    for event in add_faults(CLEAN, FaultConfig(not_finite_rate=1.0), seed=42):
+        assert invalid_reasons(event) == ["wind gusts are not a finite number"]
+
+
+def test_missing_time_zone():
+    config = FaultConfig(missing_time_zone_rate=1.0)
+    for event in add_faults(CLEAN, config, seed=42):
+        assert invalid_reasons(event) == ["event_time has no time zone"]
+
+
+def test_unknown_station():
+    config = FaultConfig(unknown_station_rate=1.0)
+    for event in add_faults(CLEAN, config, seed=42):
+        assert not is_known_station(event, {"ST-0001"})
+        assert invalid_reasons(event) == []

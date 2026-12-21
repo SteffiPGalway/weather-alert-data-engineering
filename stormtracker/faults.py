@@ -1,3 +1,4 @@
+import math
 import random
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
@@ -15,6 +16,9 @@ class FaultConfig:
     missing_event_rate: float = 0.0
     negative_value_rate: float = 0.0
     low_gusts_rate: float = 0.0
+    not_finite_rate: float = 0.0
+    missing_time_zone_rate: float = 0.0
+    unknown_station_rate: float = 0.0
 
 
 def add_faults(
@@ -32,4 +36,10 @@ def add_faults(
             event = replace(event, wind_gusts_kmh=-1.0)
         if generator.random() < config.low_gusts_rate:
             event = replace(event, wind_speed_kmh=80.0, wind_gusts_kmh=50.0)
+        if generator.random() < config.not_finite_rate:
+            event = replace(event, wind_gusts_kmh=math.nan)
+        if generator.random() < config.missing_time_zone_rate:
+            event = replace(event, event_time=event.event_time.replace(tzinfo=None))
+        if generator.random() < config.unknown_station_rate:
+            event = replace(event, station_id="ST-0000")
         yield event
