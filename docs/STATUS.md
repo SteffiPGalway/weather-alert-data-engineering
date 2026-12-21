@@ -4,9 +4,9 @@ Last updated: 2026-12-21
 
 ## Where we are
 
-**M1 is finished** (see `ROADMAP.md`).
+**M1 and M2 are finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 8, the full-size check.
+**Next step:** plan M3, the event-time stream processing engine.
 
 ## Done
 
@@ -23,7 +23,8 @@ Last updated: 2026-12-21
 - Logging: the simulator logs the start and end of a run, storms forming and disappearing, and every event at `DEBUG`. `python -m stormtracker.run_simulator` shows it.
 - Several storms: each station feels the strongest storm (`gusts_from()`), so storm areas can merge and split.
 - Sensor faults: `add_faults()` in `stormtracker/faults.py` adds missing values, missing events, and invalid events to the clean stream, at rates set in `FaultConfig`.
-- Delivery faults: `add_delivery_faults()` and `add_delays()` in `stormtracker/delivery.py` add duplicates, conflicting events, and delays. There are 76 tests in total.
+- Delivery faults: `add_delivery_faults()` and `add_delays()` in `stormtracker/delivery.py` add duplicates, conflicting events, and delays.
+- Full-size check: a full day with 1,000 stations and all faults gives 1,467,011 events, with the same fault counts on macOS and Linux. On the Mac it took 5.6 seconds and about 20 MB of memory. There are 77 tests in total.
 
 ## M1 tasks
 
@@ -43,7 +44,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 5. **Several storms** (done): storms merge and split
 6. **Sensor faults** (done): missing and invalid measurements
 7. **Delivery faults** (done): duplicates, late and out-of-order events
-8. **Full-size check**: 1,000 stations with steady memory use, plus docs
+8. **Full-size check** (done): 1,000 stations with steady memory use, plus docs
 
 Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 
@@ -64,7 +65,7 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - The engine evaluates events in windows. 5 minutes is the first idea, to be decided in M3.
 - Simulated stations stand on a grid about 10 km apart, each shifted by a small random distance. Fully random positions would leave large gaps.
 - A simulation has one seed, and every step gets its own random generator created from it. Switching on a fault must not change the weather.
-- Simulator settings are plain function parameters for now. They move into a config class when there are more of them.
+- The network has plain function parameters. Fault rates are in the config classes `FaultConfig` and `DeliveryConfig`. The script reads `--stations`, `--minutes`, `--seed`, `--faults`, and `--debug`.
 - `SimulatedStorm` is what really happens in the simulation. `StormCell` is what the engine detects from the measurements.
 - Simulated storms are described in kilometres east and north of the grid's starting point, with a speed to the east and to the north.
 - Gusts get weaker evenly from the storm's centre to its radius. Outside there is a background of 15 km/h.
@@ -216,6 +217,7 @@ A scenario has stations, measurements, and the storm cells and alert changes the
 
 ## Keep in mind
 
+- The storms and fault rates of `run_simulator.py` are fixed in the code. Its two storms only last from minute 10 to 80 and stay in the south-west corner, so a full-day run is mostly calm.
 - A weak storm can pass between stations unnoticed. With a radius of 30 km, a station measures 75 km/h or more only within 2 km of the centre of a storm with 80 km/h peak gusts, and within 11 km for 110 km/h.
 - M6 requires byte-identical alert logs, so IDs and times in the results must come from the events, never from the current time or random values.
 - The prototype's humidity, pressure, and precipitation values are placeholders. See "Known defects" in `CLAUDE.md`.

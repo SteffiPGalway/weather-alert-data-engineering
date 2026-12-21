@@ -311,3 +311,25 @@ received:  10:00 A, 10:01 A, 10:01 B, 10:02 A, 10:02 B, 10:00 B, 10:03 A
 
 The waiting room is a **heap** (`heapq`): a list that always gives the smallest
 item first, here the event that is due next.
+
+## Full-size runs
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `--stations` | 3 | number of stations |
+| `--minutes` | 91 | length of the simulation |
+| `--seed` | 42 | the same seed gives the same run |
+| `--faults` | off | add all sensor and delivery faults at 2% |
+| `--debug` | off | log every event |
+
+A full day with 1,000 stations (`/usr/bin/time -l` measures time and memory on
+macOS):
+
+```bash
+/usr/bin/time -l python -m stormtracker.run_simulator \
+  --stations 1000 --minutes 1440 --faults
+```
+
+Result on 2026-12-21: 1,467,011 events in 5.6 seconds, about 20 MB of memory.
+The same run on Linux gave the same number of events and faults. If this number
+changes, the simulator's output has changed.
