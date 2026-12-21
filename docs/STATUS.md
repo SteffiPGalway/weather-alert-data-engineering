@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 **M1 is finished** (see `ROADMAP.md`).
 
-**Next step:** M2 task 5, several storms.
+**Next step:** M2 task 6, sensor faults.
 
 ## Done
 
@@ -20,7 +20,8 @@ Last updated: 2026-12-21
 - Moving storm: `SimulatedStorm` and `gusts_at()` in `stormtracker/simulator.py` give the gusts at any place and time.
 - Event stream: `generate_events()` yields one `WeatherEvent` per station and minute.
 - Storm life cycle: a storm forms, grows, stays, and weakens (`strength_at()`).
-- Logging: the simulator logs the start and end of a run, storms forming and disappearing, and every event at `DEBUG`. `python -m stormtracker.run_simulator` shows it. There are 52 tests in total.
+- Logging: the simulator logs the start and end of a run, storms forming and disappearing, and every event at `DEBUG`. `python -m stormtracker.run_simulator` shows it.
+- Several storms: each station feels the strongest storm (`gusts_from()`), so storm areas can merge and split. There are 57 tests in total.
 
 ## M1 tasks
 
@@ -37,7 +38,7 @@ Storm cells are only *defined* in M1. Detecting and tracking them is M4.
 2. **One moving storm** (done): gusts for any place and time
 3. **Event stream** (done): measurements every minute, one event at a time
 4. **Storm life cycle** (done): storms form, grow, weaken, and dissipate
-5. **Several storms**: storms merge and split
+5. **Several storms** (done): storms merge and split
 6. **Sensor faults**: missing and invalid measurements
 7. **Delivery faults**: duplicates, late and out-of-order events
 8. **Full-size check**: 1,000 stations with steady memory use, plus docs
@@ -69,6 +70,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Simulated values have no random variation yet.
 - Over a storm's life, only its strength changes. The radius stays the same.
 - A storm's start position is where it forms. It starts moving at that moment.
+- With several storms, a station measures the gusts of the strongest one. The values are not added.
+- There is no special code for merging and splitting. It happens when storm areas touch or separate.
+- The log numbers storms by their position in the list, and shows each storm's settings. The script also logs the seed, so a run can be repeated.
 - Docstrings follow the Google style (`Args`, `Returns`, `Yields`, `Attributes`).
 - Logging uses Python's levels. `INFO`: start and end of a run, settings, number of events, storms forming and disappearing. `DEBUG`: every event, switched on only to investigate, because a full day is about 300 MB.
 - `Station` keeps only latitude and longitude. The simulator converts them back to kilometres with `to_km()`.

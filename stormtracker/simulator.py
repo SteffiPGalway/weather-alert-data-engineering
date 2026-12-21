@@ -230,7 +230,7 @@ def to_km(latitude: float, longitude: float) -> tuple[float, float]:
 
 
 def make_weather_event(
-    station: Station, storm: SimulatedStorm, start_time: datetime, minutes: int
+    station: Station, storms: list[SimulatedStorm], start_time: datetime, minutes: int
 ) -> WeatherEvent:
     """Return what one station measures at one minute.
 
@@ -247,7 +247,7 @@ def make_weather_event(
         The event of this station at this time.
     """
     east_km, north_km = to_km(station.latitude, station.longitude)
-    gusts = round(gusts_at(storm, east_km, north_km, minutes), 1)
+    gusts = round(gusts_from(storms, east_km, north_km, minutes), 1)
     wind_speed = round(WIND_SPEED_SHARE * gusts, 1)
     precipitation = 0.0
     if gusts >= STORM_LIMIT_KMH:
@@ -259,7 +259,10 @@ def make_weather_event(
 
 
 def generate_events(
-    stations: list[Station], storm: SimulatedStorm, start_time: datetime, minutes: int
+    stations: list[Station],
+    storms: list[SimulatedStorm],
+    start_time: datetime,
+    minutes: int,
 ) -> Iterator[WeatherEvent]:
     """Produce the event stream of a simulation, one event at a time.
 
@@ -267,7 +270,7 @@ def generate_events(
 
     Args:
         stations: The station network.
-        storm: The simulated storm.
+        storms: The simulated storms.
         start_time: Start of the simulation, with a time zone.
         minutes: How many minutes to simulate.
 
@@ -280,18 +283,20 @@ def generate_events(
         minutes,
         start_time.isoformat(),
     )
+    for number, storm in enumerate(storms, start=1):
+        logger.info("Storm %s: %s", number, storm)
     count = 0
-    was_alive = False
     for minute in range(minutes):
-        alive = is_alive(storm, minute)
         now = (start_time + timedelta(minutes=minute)).isoformat()
-        if not was_alive and alive:
-            logger.info("Storm formed at %s", now)
-        if was_alive and not alive:
-            logger.info("Storm disappeared at %s", now)
-        was_alive = alive
+        for number, storm in enumerate(storms, start=1):
+            alive = is_alive(storm, minute)
+            was_alive = minute > 0 and is_alive(storm, minute - 1)
+            if alive and not was_alive:
+                logger.info("Storm %s formed at %s", number, now)
+            if was_alive and not alive:
+                logger.info("Storm %s disappeared at %s", number, now)
         for station in stations:
-            event = make_weather_event(station, storm, start_time, minute)
+            event = make_weather_event(station, storms, start_time, minute)
             logger.debug("%s", event)
             yield event
             count += 1
@@ -311,7 +316,7 @@ def strength_at(storm: SimulatedStorm, minutes: float) -> float:
     age = minutes - storm.start_minute
     grown = storm.grow_minutes
     weakening = grown + storm.stay_minutes
-    end = weakening + storm.weaken_minutes
+    end = storm_end(storm) - storm.start_minute
     if age < 0 or age >= end:
         return 0.0
     if age < grown:
@@ -331,10 +336,36 @@ def is_alive(storm: SimulatedStorm, minutes: float) -> bool:
     Returns:
         True from the minute the storm forms until it is gone.
     """
-    end = (
+    return storm.start_minute <= minutes < storm_end(storm)
+
+
+def storm_end(storm: SimulatedStorm) -> float:
+    """Return the minute of the simulation at which a storm is gone."""
+    return (
         storm.start_minute
         + storm.grow_minutes
         + storm.stay_minutes
         + storm.weaken_minutes
     )
-    return storm.start_minute <= minutes < end
+
+
+def gusts_from(
+    storms: list[SimulatedStorm], east_km: float, north_km: float, minutes: float
+) -> float:
+    """Return the gusts at a place, where the strongest storm counts.
+
+    Args:
+        storms: The simulated storms.
+        east_km: Position of the place, east of the origin.
+        north_km: Position of the place, north of the origin.
+        minutes: Minutes since the simulation started.
+
+    Returns:
+        The highest gusts of all storms in km/h, or the calm background.
+    """
+    strongest = BACKGROUND_GUSTS_KMH
+    for storm in storms:
+        gusts = gusts_at(storm, east_km, north_km, minutes)
+        if gusts > strongest:
+            strongest = gusts
+    return strongest

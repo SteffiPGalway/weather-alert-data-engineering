@@ -11,27 +11,45 @@ from datetime import datetime, timezone
 
 from stormtracker.simulator import SimulatedStorm, generate_events, make_stations
 
+logger = logging.getLogger(__name__)
+
 
 def main() -> None:
     level = logging.DEBUG if "--debug" in sys.argv else logging.INFO
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(message)s")
 
-    stations = make_stations(count=3, seed=42, columns=3)
-    storm = SimulatedStorm(
-        0,
-        0,
-        60,
-        0,
-        30,
-        110,
-        start_minute=10,
-        grow_minutes=20,
-        stay_minutes=30,
-        weaken_minutes=20,
-    )
+    seed = 42
+    logger.info("Seed %s", seed)
+    stations = make_stations(count=3, seed=seed, columns=3)
+    storms = [
+        SimulatedStorm(
+            0,
+            0,
+            60,
+            0,
+            30,
+            110,
+            start_minute=10,
+            grow_minutes=20,
+            stay_minutes=30,
+            weaken_minutes=20,
+        ),
+        SimulatedStorm(
+            40,
+            0,
+            -60,
+            0,
+            30,
+            90,
+            start_minute=30,
+            grow_minutes=10,
+            stay_minutes=10,
+            weaken_minutes=10,
+        ),
+    ]
     start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
 
-    for _ in generate_events(stations, storm, start, minutes=91):
+    for _ in generate_events(stations, storms, start, minutes=91):
         pass  # nothing uses the events yet; the engine will in M3
 
 
