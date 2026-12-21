@@ -267,3 +267,26 @@ def test_is_alive():
     assert is_alive(storm, 10)
     assert is_alive(storm, 79)
     assert not is_alive(storm, 80)
+
+
+def test_storm_forming_and_disappearing_is_logged(caplog):
+    caplog.set_level(logging.INFO)
+    start = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
+    stations = make_stations(count=3, seed=42, columns=3)
+    storm = SimulatedStorm(
+        0,
+        0,
+        60,
+        0,
+        30,
+        110,
+        start_minute=10,
+        grow_minutes=20,
+        stay_minutes=30,
+        weaken_minutes=20,
+    )
+
+    list(generate_events(stations, storm, start, minutes=91))
+
+    assert caplog.text.count("Storm formed at 2026-12-15T10:10:00+00:00") == 1
+    assert caplog.text.count("Storm disappeared at 2026-12-15T11:20:00+00:00") == 1

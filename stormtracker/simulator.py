@@ -281,7 +281,15 @@ def generate_events(
         start_time.isoformat(),
     )
     count = 0
+    was_alive = False
     for minute in range(minutes):
+        alive = is_alive(storm, minute)
+        now = (start_time + timedelta(minutes=minute)).isoformat()
+        if not was_alive and alive:
+            logger.info("Storm formed at %s", now)
+        if was_alive and not alive:
+            logger.info("Storm disappeared at %s", now)
+        was_alive = alive
         for station in stations:
             event = make_weather_event(station, storm, start_time, minute)
             logger.debug("%s", event)
