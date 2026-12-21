@@ -49,3 +49,9 @@ def test_negative_values_are_invalid():
     assert len(received) == 100  # nothing is lost
     for event in received:
         assert invalid_reasons(event) != []  # every event is rejected
+
+
+def test_gusts_lower_than_wind_speed():
+    config = FaultConfig(low_gusts_rate=1.0)
+    for event in add_faults(CLEAN, config, seed=42):
+        assert invalid_reasons(event) == ["wind gusts are lower than wind speed"]
