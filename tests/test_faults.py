@@ -1,0 +1,33 @@
+from datetime import datetime, timezone
+
+from stormtracker.events import WeatherEvent
+from stormtracker.faults import FaultConfig, add_faults
+from stormtracker.validation import invalid_reasons
+
+EVENT = WeatherEvent(
+    "ST-0001", datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc), 77.0, 110.0, 0.2
+)
+CLEAN = [EVENT] * 100
+
+
+def count_missing(event):
+    values = [event.wind_speed_kmh, event.wind_gusts_kmh, event.precipitation_mm]
+    return values.count(None)
+
+
+def test_rate_zero_changes_nothing():
+    assert list(add_faults(CLEAN, FaultConfig(), seed=42)) == CLEAN
+
+
+def test_rate_one_removes_one_value_from_every_event():
+    config = FaultConfig(missing_value_rate=1.0)
+    for event in add_faults(CLEAN, config, seed=42):
+        assert count_missing(event) == 1
+        assert invalid_reasons(event) == []
+
+
+def test_same_seed_gives_same_faults():
+    config = FaultConfig(missing_value_rate=0.5)
+    first = list(add_faults(CLEAN, config, seed=42))
+    assert first == list(add_faults(CLEAN, config, seed=42))
+    assert first != list(add_faults(CLEAN, config, seed=7))
