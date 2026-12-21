@@ -284,3 +284,30 @@ Try it with 2% of each fault:
 ```bash
 python -m stormtracker.run_simulator --faults
 ```
+
+## Delivery faults (built)
+
+These happen on the way to the engine. The order of the whole stream is:
+
+```text
+generate_events -> add_faults -> add_delivery_faults -> add_delays -> engine
+```
+
+| Setting in `DeliveryConfig` | Fault | What the engine should do |
+|---|---|---|
+| `duplicate_rate` | the same event arrives twice | keep the first |
+| `conflict_rate` | same station and time, gusts 200.0 | keep the first, record the conflict |
+| `delay_rate` | the event arrives 1 to `max_delay_minutes` late | accept it, or reject it as too late |
+
+### How delays work
+
+A delayed event waits in a "waiting room" while all other events carry on. It is
+sent when the stream has passed its arrival time (event time plus delay).
+
+```text
+sent:      10:00 A, 10:00 B (delayed 2 min), 10:01 A, 10:01 B, 10:02 A, 10:02 B, 10:03 A
+received:  10:00 A, 10:01 A, 10:01 B, 10:02 A, 10:02 B, 10:00 B, 10:03 A
+```
+
+The waiting room is a **heap** (`heapq`): a list that always gives the smallest
+item first, here the event that is due next.
