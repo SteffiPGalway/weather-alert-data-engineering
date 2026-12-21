@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timedelta
 
 from stormtracker.events import WeatherEvent
@@ -11,7 +12,11 @@ def invalid_reasons(event: WeatherEvent) -> list[str]:
     elif event.event_time.tzinfo is None:
         reasons.append("event_time has no time zone")
 
-    if event.wind_gusts_kmh is None and event.wind_speed_kmh is None and event.precipitation_mm is None:
+    if (
+        event.wind_gusts_kmh is None
+        and event.wind_speed_kmh is None
+        and event.precipitation_mm is None
+    ):
         reasons.append("event has no measurements")
 
     if event.wind_speed_kmh is not None and event.wind_speed_kmh < 0:
@@ -23,9 +28,18 @@ def invalid_reasons(event: WeatherEvent) -> list[str]:
     if event.precipitation_mm is not None and event.precipitation_mm < 0:
         reasons.append("precipitation cannot be negative")
 
-    if event.wind_speed_kmh is not None and event.wind_gusts_kmh is not None and event.wind_gusts_kmh < event.wind_speed_kmh:
+    if (
+        event.wind_speed_kmh is not None
+        and event.wind_gusts_kmh is not None
+        and event.wind_gusts_kmh < event.wind_speed_kmh
+    ):
         reasons.append("wind gusts are lower than wind speed")
-
+    if event.wind_speed_kmh is not None and not math.isfinite(event.wind_speed_kmh):
+        reasons.append("wind speed is not a finite number")
+    if event.wind_gusts_kmh is not None and not math.isfinite(event.wind_gusts_kmh):
+        reasons.append("wind gusts are not a finite number")
+    if event.precipitation_mm is not None and not math.isfinite(event.precipitation_mm):
+        reasons.append("precipitation is not a finite number")
     return reasons
 
 
@@ -59,4 +73,3 @@ def is_too_late(
         return True
     else:
         return False
-
