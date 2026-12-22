@@ -95,6 +95,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Merges and splits (provisional, to be confirmed in M4): the storms involved end, and each resulting storm gets a new identity that records where it came from. Reason: simple, claims nothing the data cannot show, and keeps history consistent. Accepted cost: repeated warnings.
 - Identity continuity is therefore measured between merges and splits, not across them.
 - Open: how to stop storms that repeatedly touch and separate from creating new identities each time.
+- Missing gust readings are not calm readings. A station without them is unknown: the engine does not assume a storm there, and conclusions must rest on evidence.
+- Precipitation stays in the event model, but the engine ignores it for now. It may become relevant later.
+- Open (M4): how tracking handles unknown stations and prolonged sensor failures. An unknown station inside a storm area can make it impossible to tell one storm from two, which affects the merge and split rule. No time limit is set yet.
 
 Event fields:
 
