@@ -98,6 +98,8 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Missing gust readings are not calm readings. A station without them is unknown: the engine does not assume a storm there, and conclusions must rest on evidence.
 - Precipitation stays in the event model, but the engine ignores it for now. It may become relevant later.
 - Open (M4): how tracking handles unknown stations and prolonged sensor failures. An unknown station inside a storm area can make it impossible to tell one storm from two, which affects the merge and split rule. No time limit is set yet.
+- Open (M4): the simulator has no station outages and no false spikes (plausible but wrong values). Add them when tracking needs them for testing. Until then, prolonged failures and false spikes are not tested.
+- Open (M4): how to handle a storm detected by only one station. Treat it with caution, because it can be a local storm or a faulty sensor, but do not dismiss it automatically. Decide together with station spacing and tracking.
 
 Event fields:
 
