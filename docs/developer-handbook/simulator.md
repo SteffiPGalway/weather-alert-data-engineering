@@ -331,5 +331,6 @@ macOS):
 ```
 
 Result on 2026-12-21: 1,467,011 events in 5.6 seconds, about 20 MB of memory.
-The same run on Linux gave the same number of events and faults. If this number
-changes, the simulator's output has changed.
+The same run on Linux gave the same number of events and faults. This does not
+show that the output was identical or correct: the counts depend on the random
+fault rolls, so different weather or station positions can give the same number.
