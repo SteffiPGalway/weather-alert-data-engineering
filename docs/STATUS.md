@@ -102,6 +102,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Open (M4): how to handle a storm detected by only one station. Treat it with caution, because it can be a local storm or a faulty sensor, but do not dismiss it automatically. Decide together with station spacing and tracking.
 - Results must not depend on arrival order: the same events give the same results even if they arrive in a different order, as long as none is too late. Reason: reproducibility and data consistency. "Keep the first" for conflicts does not meet this yet; the conflict rule is decided in M3.
 - Timely warnings matter more than complete data. The allowed delay stays 5 minutes as a provisional default, to be evaluated in M3.
+- Repeatability means: the same code, configuration, inputs, and seed in the same environment give identical results. Bit-for-bit identity between macOS and Linux is not required. Revisit this if a concrete requirement arises.
+- Full-size runs should give evidence of both performance and correct behaviour. Testing the simulator (M2) is separate from testing the processing and tracking engine (later milestones). Equal event counts are not evidence of identical output.
+- Open: the M2 full-day run recorded time, memory, and counts. It did not check that the full-day output was correct.
 
 Event fields:
 
