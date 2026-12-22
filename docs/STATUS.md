@@ -90,6 +90,8 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Open: the minimum peak gusts, both thresholds, and the set of test storms.
 - The storm model stays simple: circular, fixed radius, gusts dropping evenly, straight movement at constant speed. Reason: the simulator serves the platform, should be easy to verify, and should not become a project of its own.
 - It cannot give correct truth for a storm that changes speed or direction, so tracking results apply only to straight, steady storms. Revisit this before accepting a tracking rule that predicts movement (M4).
+- The core of the project is to simulate storms, detect them from the weather measurements, and follow the same storm over time.
+- Handling late, duplicate, and conflicting events, and temporary sensor failures, is part of that core. Tracking that only works on clean data does not meet the goal.
 
 Event fields:
 
@@ -147,6 +149,7 @@ An event is too late if it is more than the allowed delay behind the newest even
 ### Still open
 
 - A station whose clock is far ahead would move the newest event time forward and make all other events too late. Solve this in M3 at the latest.
+- With "keep the first", the result of a conflict depends on which copy arrives first. In a test, the changed copy arrived first in 20 of 1,194 pairs. Decide in M3.
 
 ## Outputs
 
