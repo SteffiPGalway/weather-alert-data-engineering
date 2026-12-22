@@ -88,6 +88,11 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Tracking priorities: identity over time, then detection, then location, then shape.
 - Both repeated and missing warnings are errors. Missing warnings are more serious, so the two have separate acceptance thresholds.
 - Open: the minimum peak gusts, both thresholds, and the set of test storms.
+<<<<<<< HEAD
+- The storm model stays simple: circular, fixed radius, gusts dropping evenly, straight movement at constant speed. Reason: the simulator serves the platform, should be easy to verify, and should not become a project of its own.
+- It cannot give correct truth for a storm that changes speed or direction, so tracking results apply only to straight, steady storms. Revisit this before accepting a tracking rule that predicts movement (M4).
+=======
+>>>>>>> origin/main
 
 Event fields:
 
