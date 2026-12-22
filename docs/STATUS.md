@@ -92,6 +92,9 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - It cannot give correct truth for a storm that changes speed or direction, so tracking results apply only to straight, steady storms. Revisit this before accepting a tracking rule that predicts movement (M4).
 - The core of the project is to simulate storms, detect them from the weather measurements, and follow the same storm over time.
 - Handling late, duplicate, and conflicting events, and temporary sensor failures, is part of that core. Tracking that only works on clean data does not meet the goal.
+- Merges and splits (provisional, to be confirmed in M4): the storms involved end, and each resulting storm gets a new identity that records where it came from. Reason: simple, claims nothing the data cannot show, and keeps history consistent. Accepted cost: repeated warnings.
+- Identity continuity is therefore measured between merges and splits, not across them.
+- Open: how to stop storms that repeatedly touch and separate from creating new identities each time.
 
 Event fields:
 
