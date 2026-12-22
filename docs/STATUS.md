@@ -84,6 +84,10 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Docstrings follow the Google style (`Args`, `Returns`, `Yields`, `Attributes`).
 - Logging uses Python's levels. `INFO`: start and end of a run, settings, number of events, storms forming and disappearing. `DEBUG`: every event, switched on only to investigate, because a full day is about 300 MB.
 - `Station` keeps only latitude and longitude. The simulator converts them back to kilometres with `to_km()`.
+- 10 km station spacing is a provisional default, not a final design decision. It is to be evaluated when tracking can be tested (M4).
+- Tracking priorities: identity over time, then detection, then location, then shape.
+- Both repeated and missing warnings are errors. Missing warnings are more serious, so the two have separate acceptance thresholds.
+- Open: the minimum peak gusts, both thresholds, and the set of test storms.
 
 Event fields:
 
