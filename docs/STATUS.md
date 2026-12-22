@@ -100,6 +100,8 @@ Tasks 1 to 3 are the small first version: a few stations and one moving storm.
 - Open (M4): how tracking handles unknown stations and prolonged sensor failures. An unknown station inside a storm area can make it impossible to tell one storm from two, which affects the merge and split rule. No time limit is set yet.
 - Open (M4): the simulator has no station outages and no false spikes (plausible but wrong values). Add them when tracking needs them for testing. Until then, prolonged failures and false spikes are not tested.
 - Open (M4): how to handle a storm detected by only one station. Treat it with caution, because it can be a local storm or a faulty sensor, but do not dismiss it automatically. Decide together with station spacing and tracking.
+- Results must not depend on arrival order: the same events give the same results even if they arrive in a different order, as long as none is too late. Reason: reproducibility and data consistency. "Keep the first" for conflicts does not meet this yet; the conflict rule is decided in M3.
+- Timely warnings matter more than complete data. The allowed delay stays 5 minutes as a provisional default, to be evaluated in M3.
 
 Event fields:
 
